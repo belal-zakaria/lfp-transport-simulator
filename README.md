@@ -41,8 +41,8 @@ With Node.js installed, run `node check.cjs` to execute the simulator’s 12 num
 
 ## Authorship and academic context
 
-- **Model and simulator.** I developed the lithium accessibility model and this interactive simulator independently, with AI assistance, using published literature as the foundation. The model covers Fe-on-Li antisite defects and channel blocking, a thermally activated bypass mechanism and temperature-dependent lithium accessibility.
-- **Academic context.** The work is associated with a five-person Solid State Chemistry project in the Erasmus Mundus i-MESC programme at Warsaw University of Technology, November–December 2026. I was responsible for Sections 3 and 4, on transport mechanisms and quantitative analysis. Design cases B to D use the group's materials design comparison.
+- **Model and simulator.** I developed the lithium accessibility model and this interactive simulator independently, with AI assistance, as part of a Solid State Chemistry project at Warsaw University of Technology, using published literature as the foundation. The model covers Fe-on-Li antisite defects and channel blocking, a thermally activated bypass mechanism and temperature-dependent lithium accessibility.
+- **Academic context.** The model and simulator were developed within a five-person Solid State Chemistry project in the Erasmus Mundus i-MESC programme at Warsaw University of Technology, November–December 2026. I was responsible for Sections 3 and 4, on transport mechanisms and quantitative analysis. Design cases B to D use the group's materials design comparison.
 
 The group report, presentation, workbook and other team members' materials are not distributed here.
 
