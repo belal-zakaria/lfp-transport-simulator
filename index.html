@@ -1,0 +1,1367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lithium transport in LiFePO₄</title>
+<!--
+  Lithium transport in LiFePO4 — classroom demonstration (i-MESC SSC2 PBL, Sections 4.1 and 5).
+  Fully self-contained: structure data, 3D renderer and model are embedded. Works offline from file://.
+  Crystal structure: olivine LiFePO4, Pnma, asymmetric unit from MAGNDATA entry 0.95
+  (Rousse et al., Chem. Mater. 15, 4082 (2003), doi:10.1021/cm0300462), expanded with the Pnma operations.
+-->
+<style>
+:root{--bg:#eef2f7;--panel:#ffffff;--line:#d3dae5;--muted:#4f5b70;--text:#141b2b;--accent:#3b4fc4;
+--li:#1f6fd1;--fe:#e8711a;--face:#0f9690;--bypass:#7b3fe4;--path:#0b8f50;--gold:#b97f00;--t25:#c2255c;--t15:#1c6fd6}
+*{margin:0;padding:0;box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{background:var(--bg);color:var(--text);font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;overflow:hidden;font-size:15px}
+button,select,input{font-family:inherit}
+.app{display:grid;grid-template-rows:52px minmax(0,1fr);height:100vh}
+header{display:flex;align-items:center;gap:16px;padding:0 16px;border-bottom:1px solid var(--line);background:#ffffff}
+.title{font-size:20px;font-weight:800;white-space:nowrap;color:#1b3a8a}
+.tabs{display:flex;gap:6px;margin-left:auto;margin-right:auto;background:#eef1f6;border:1px solid #d3dae5;border-radius:12px;padding:4px}
+.tab{padding:7px 18px;border-radius:9px;border:none;background:transparent;color:#3b4660;font-size:15px;font-weight:600;cursor:pointer;white-space:nowrap}
+.tab.on{background:#3b4fc4;color:#fff;box-shadow:0 2px 8px rgba(59,79,196,.3)}
+.btn{padding:7px 13px;border:1px solid #c3ccda;background:#ffffff;color:#141b2b;border-radius:9px;cursor:pointer;font-size:14px;white-space:nowrap}
+.btn:hover{border-color:var(--accent);background:#f3f5fc}
+.btn.on{background:#e6e9f8;border-color:var(--accent)}
+.btn:disabled{opacity:.4;cursor:default}
+.seg{display:flex;background:#eef1f6;border:1px solid #d3dae5;border-radius:10px;padding:3px;gap:3px}
+.seg button{flex:1;padding:7px 6px;border:none;border-radius:7px;background:transparent;color:#3b4660;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap}
+.seg button.on{background:#ffffff;color:#1b2a7a;box-shadow:inset 0 0 0 2px #3b4fc4}
+main{min-height:0;position:relative}
+.view{position:absolute;inset:0}
+/* ---------- Explore ---------- */
+#explore{display:grid;grid-template-columns:minmax(0,2fr) minmax(340px,1fr)}
+.viewer{position:relative;min-width:0;min-height:0;background:radial-gradient(ellipse at 45% 42%,#f1f5f9 0%,#dbe3ec 55%,#c9d4e1 100%);border-right:1px solid var(--line);overflow:hidden}
+#c3d{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none}
+#c3d.drag{cursor:grabbing}
+#c2d{position:absolute;inset:0;width:100%;height:100%;display:block}
+.ov{position:absolute;pointer-events:none}
+.vlabel{top:12px;left:14px;font-size:13px;color:#2c364b;line-height:1.35;background:rgba(255,255,255,.82);border-radius:8px;padding:5px 8px}
+.vlabel b{color:#3b4fc4;letter-spacing:1.5px;font-size:13px}
+.chip{top:12px;right:14px;padding:8px 14px;border-radius:999px;background:#ffffff;border:2px solid #3b4fc4;color:#141b2b;font-size:16px;font-weight:700;box-shadow:0 2px 10px rgba(20,27,43,.15)}
+.legend{right:12px;bottom:12px;background:rgba(255,255,255,.94);border:1px solid #c9d2df;border-radius:10px;padding:8px 10px;font-size:12.5px;color:#2c364b;line-height:1.55}
+.legend span.k{display:inline-block;width:14px;text-align:center;margin-right:6px}
+.platelet{left:12px;bottom:12px;background:rgba(255,255,255,.94);border:1px solid #c9d2df;border-radius:10px;padding:6px 8px}
+.mtable{top:62px;right:14px;background:rgba(255,255,255,.96);border:1px solid #c9d2df;border-radius:10px;padding:7px 9px;font-size:12.5px;color:#141b2b;box-shadow:0 2px 10px rgba(20,27,43,.12);min-width:300px}
+.mtable.b2d{top:auto;bottom:12px;left:12px;right:auto}
+.mtable .mh{font-weight:800;font-size:13.5px;margin-bottom:4px;color:#1b2a7a}
+.mtable table{border-collapse:collapse;width:100%}
+.mtable th{font-size:11.5px;color:#4f5b70;text-align:left;font-weight:600;padding:1px 5px;border-bottom:1px solid #dde3ec}
+.mtable td{padding:2px 5px;white-space:nowrap}
+.mtable td.n{font-family:Consolas,'Courier New',monospace;font-weight:700}
+.mtable .badge{display:inline-block;width:19px;height:19px;border-radius:50%;background:#ffd21a;border:2px solid #141b2b;text-align:center;font-weight:800;font-size:11.5px;line-height:15px}
+.mtable .w{color:#a86b00;font-weight:700}.mtable .x{color:#6a2fd0;font-weight:700}.mtable .d{color:#0b8f50;font-weight:700}
+.side{overflow-y:auto;padding:10px 12px;display:flex;flex-direction:column;gap:8px;background:#f4f6fa}
+.card{padding:10px 12px;background:#ffffff;border:1px solid #dde3ec;border-radius:12px;box-shadow:0 1px 3px rgba(20,27,43,.06)}
+.ct{font-size:12px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;color:var(--accent);margin-bottom:7px}
+.row{display:flex;gap:7px;align-items:center;margin-top:8px;flex-wrap:wrap}
+.chk{display:flex;align-items:center;gap:7px;font-size:14px;color:#2c364b;cursor:pointer;user-select:none}
+.chk input{width:17px;height:17px;accent-color:#3b4fc4}
+.note{font-size:12.5px;color:var(--muted);margin-top:6px;line-height:1.35}
+.msg{font-size:17px;font-weight:700;line-height:1.3;min-height:44px;display:flex;align-items:center;color:#141b2b}
+.msg.idle{font-size:15px;font-weight:400;color:var(--muted)}
+.msg.ok{color:#0a7a44}.msg.byp{color:#5b25c0}.msg.multi{color:#153f80}
+.msg.cap{font-size:15px;line-height:1.35}
+.result .lab{font-size:14.5px;color:#153f80;font-weight:700}
+.result .big{font-size:38px;font-weight:800;color:#1f6fd1;font-family:Consolas,'Courier New',monospace;line-height:1.1;margin:1px 0}
+.result .phit{font-size:14px;color:#141b2b;margin:2px 0 3px}
+.result .phit b{font-family:Consolas,'Courier New',monospace;font-size:16px}
+.result .sub{font-size:13px;color:var(--muted)}
+.link{background:none;border:none;color:#3b4fc4;cursor:pointer;font-size:13.5px;text-decoration:underline;padding:0;margin-top:5px}
+/* demos */
+.demos{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px}
+.demo{padding:9px 6px;border-radius:11px;font-size:14.5px;font-weight:800;cursor:pointer;border:2px solid;line-height:1.2}
+.demo .ic{margin-right:5px}
+#demoDirect{border-color:#0b8f50;background:#e8f7ef;color:#075a33}#demoDirect:hover,#demoDirect.on{background:#c9eedb;box-shadow:0 0 0 3px rgba(11,143,80,.25)}
+#demoBypass{border-color:#7b3fe4;background:#f2ecfd;color:#4b1fa8}#demoBypass:hover,#demoBypass.on{background:#e0d2fb;box-shadow:0 0 0 3px rgba(123,63,228,.25)}
+#demoMulti{border-color:#1f6fd1;background:#e9f1fc;color:#123f82}#demoMulti:hover,#demoMulti.on{background:#cfe0f8;box-shadow:0 0 0 3px rgba(31,111,209,.25)}
+.msgrow{display:flex;align-items:center;gap:10px;margin-top:8px}
+.msgrow .msg{flex:1}
+.playion{flex-shrink:0;min-width:118px;padding:9px 11px;border-radius:11px;border:2px solid #b97f00;background:#fff4cc;color:#3a2a00;font-size:15.5px;font-weight:800;cursor:pointer}
+.playion:hover{background:#ffe9a3}
+.playion:disabled{opacity:.4;cursor:default}
+.ionstatus{margin-top:5px;font-size:15px;font-weight:700;color:#8a5a00;min-height:21px}
+.ionstatus.cross{color:#5b25c0}.ionstatus.trap{color:#a86b00}.ionstatus.done{color:#0a7a44}
+/* temperature */
+.trow{display:flex;gap:7px;align-items:center}
+.tp{padding:6px 12px;border-radius:9px;border:2px solid #c3ccda;background:#fff;font-weight:800;font-size:15px;cursor:pointer;color:#141b2b}
+.tp.t15.on{border-color:#1c6fd6;background:#e6f0fd;color:#0f4fa8}.tp.t25.on{border-color:#c2255c;background:#fde8ef;color:#9b1747}
+.tp:hover{border-color:#3b4fc4}
+.trow input[type=range]{flex:1}
+.tread{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:6px;margin-top:8px}
+.tread>div{background:#f4f6fa;border:1px solid #dde3ec;border-radius:8px;padding:4px 7px}
+.tread span{display:block;font-size:11.5px;color:#4f5b70;font-weight:600}
+.tread b{display:block;font-family:Consolas,'Courier New',monospace;font-size:17px;color:#141b2b;white-space:nowrap}
+.tread small{display:block;font-size:11px;color:#4f5b70;white-space:nowrap}
+/* ---------- Test the model ---------- */
+#test{display:flex;flex-direction:column;background:#ffffff}
+.exptabs{display:flex;gap:10px;padding:10px 16px;border-bottom:1px solid var(--line);align-items:center;background:#f4f6fa}
+.exptab{padding:9px 20px;border-radius:10px;border:1px solid #c3ccda;background:#ffffff;color:#2c364b;font-size:16px;font-weight:700;cursor:pointer}
+.exptab.on{background:#e6e9f8;border-color:#3b4fc4;color:#1b2a7a;box-shadow:inset 0 0 0 1px #3b4fc4}
+.exphint{font-size:13.5px;color:var(--muted);margin-left:8px}
+.exp{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.65fr) minmax(330px,1fr)}
+.exp>.left{min-width:0;min-height:0;display:flex;flex-direction:column;border-right:1px solid var(--line)}
+.exp>.right{overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:10px;background:#f4f6fa}
+.svgwrap{flex:1;min-height:0;position:relative}
+.svgwrap svg{position:absolute;inset:0;width:100%;height:100%}
+.caption{padding:8px 16px;font-size:13.5px;color:var(--muted);border-top:1px solid #e3e8ef}
+.cases{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.cases button{padding:9px 0;border-radius:9px;border:1px solid #c3ccda;background:#ffffff;color:#141b2b;font-size:20px;font-weight:800;cursor:pointer;position:relative}
+.cases button.on{background:#e6e9f8;border-color:#3b4fc4;box-shadow:0 0 0 2px rgba(59,79,196,.3)}
+.cases button.tgt{border-color:#d08a4a}
+.cases button.tgt.on{border-color:#e8711a;background:#fdeedd;box-shadow:0 0 0 2px rgba(232,113,26,.3)}
+.cases button small{display:block;font-size:10.5px;font-weight:700;color:#a2520f;letter-spacing:.3px}
+.kv{display:flex;justify-content:space-between;font-size:14.5px;margin:4px 0;color:#2c364b}
+.kv b{font-family:Consolas,'Courier New',monospace;color:#141b2b}
+.gain{font-size:16px;font-weight:700;color:#0a7a44}
+.stats{font-size:13px;color:var(--muted);line-height:1.45;margin-top:6px}
+.stats b{color:#141b2b;font-family:Consolas,'Courier New',monospace}
+details.card>summary{cursor:pointer;font-weight:700;font-size:14px;color:#141b2b;list-style:none}
+details.card>summary::before{content:'▸ ';color:var(--accent)}
+details[open].card>summary::before{content:'▾ '}
+.ctl{display:flex;justify-content:space-between;align-items:center;margin:9px 0 5px;font-size:14px;color:#2c364b;gap:8px}
+.ctl input[type=number]{width:76px;background:#ffffff;color:#141b2b;border:1px solid #c3ccda;border-radius:6px;padding:3px 6px;font-family:Consolas,'Courier New',monospace;font-size:15px;text-align:right}
+input[type=range]{width:100%;height:6px;-webkit-appearance:none;appearance:none;background:#d3dae5;border-radius:3px;outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:19px;height:19px;border-radius:50%;background:#3b4fc4;cursor:pointer;border:2px solid #fff;box-shadow:0 1px 4px rgba(20,27,43,.35)}
+input[type=range]::-moz-range-thumb{width:17px;height:17px;border:2px solid #fff;border-radius:50%;background:#3b4fc4;cursor:pointer}
+input[type=range]::-moz-range-track{height:6px;background:#d3dae5;border-radius:3px}
+.playbar{display:flex;align-items:center;gap:10px;padding:9px 16px;border-bottom:1px solid #e3e8ef}
+.playbar input[type=range]{flex:1}
+.tval{font-family:Consolas,'Courier New',monospace;font-weight:700;color:#8a5a00;min-width:84px;font-size:15px}
+select{background:#ffffff;color:#141b2b;border:1px solid #c3ccda;border-radius:6px;padding:4px 6px;font-size:13.5px}
+.slabel{font-size:13px;color:var(--muted)}
+.ro{font-size:14px}
+.ro .h{color:var(--muted);font-size:13px;margin-bottom:4px}
+.ro .v{display:flex;justify-content:space-between;align-items:baseline;margin:4px 0}
+.ro .v b{font-family:Consolas,'Courier New',monospace;font-size:21px}
+.phi-tag{color:#1f6fd1}.phit-tag{color:#141b2b}
+/* ---------- Model details drawer ---------- */
+.scrim{position:fixed;inset:0;background:rgba(20,27,43,.35);opacity:0;pointer-events:none;transition:opacity .2s;z-index:40}
+.scrim.open{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;height:100vh;width:min(820px,95vw);background:#ffffff;border-left:1px solid #c3ccda;transform:translateX(102%);transition:transform .25s;z-index:50;display:flex;flex-direction:column;box-shadow:-20px 0 40px rgba(20,27,43,.2)}
+.drawer.open{transform:none}
+.dhead{display:flex;justify-content:space-between;align-items:center;padding:13px 20px;border-bottom:1px solid var(--line)}
+.dhead h2{font-size:19px}
+.dbody{overflow-y:auto;padding:14px 22px 30px;font-size:15px;line-height:1.5}
+.dbody h3{font-size:15.5px;color:var(--accent);margin:2px 0 6px}
+.dbody details{border:1px solid #dde3ec;border-radius:10px;padding:10px 14px;margin-bottom:10px;background:#f8fafc}
+.dbody details>summary{cursor:pointer;font-weight:700;color:#141b2b;font-size:15.5px}
+.state{font-size:14px;color:#1b2a7a;background:#eef1fb;border:1px solid #c9d0f0;border-radius:8px;padding:8px 10px;margin-bottom:12px}
+.eq{font-family:'Cambria Math','Times New Roman',serif;font-size:17px;margin:5px 0;color:#141b2b;line-height:2}
+.eq .r{color:#0a7a44;font-weight:700}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 3px;line-height:1.25}
+.frac>span:first-child{border-bottom:1px solid #141b2b;padding:0 4px}
+.frac>span:last-child{padding:0 4px}
+.dn{font-size:13.5px;color:var(--muted);margin:2px 0 8px}
+.dbody ul{margin:6px 0 0 18px}.dbody li{margin:5px 0;font-size:14.5px}
+table.t{width:100%;border-collapse:collapse;margin-top:6px;font-size:13.5px}
+table.t th,table.t td{border-bottom:1px solid #dde3ec;padding:4px 6px;text-align:left;vertical-align:top}
+table.t td.n{font-family:Consolas,'Courier New',monospace}
+.ok{color:#0a7a44;font-weight:700}.bad{color:#c92a2a;font-weight:700}
+svg text{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif}
+.lic{cursor:pointer}
+@media (max-height:800px){.msg{font-size:15.5px;min-height:38px}.msg.cap{font-size:14px}.playion{padding:8px 10px;font-size:15px}.result .big{font-size:32px}.card{padding:8px 10px}.side{gap:7px;padding:8px 10px}.demo{padding:7px 5px;font-size:14px}.tread b{font-size:15.5px}.note{margin-top:4px;font-size:12px}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <div class="title">Lithium transport in LiFePO₄</div>
+  <div class="tabs" role="tablist">
+    <button class="tab on" id="tabExplore" role="tab">1 · Explore the crystal</button>
+    <button class="tab" id="tabTest" role="tab">2 · Test the model</button>
+  </div>
+  <button class="btn" id="detailsBtn">Model details</button>
+</header>
+<main>
+  <!-- ======================= EXPLORE ======================= -->
+  <section class="view" id="explore">
+    <div class="viewer" id="viewer">
+      <canvas id="c3d" aria-label="3D LiFePO4 crystal"></canvas>
+      <svg id="c2d" hidden viewBox="0 0 1000 560" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" aria-label="2D channel view"></svg>
+      <div class="ov vlabel" id="vlabel"></div>
+      <div class="ov chip" id="chip">Drag to rotate. Click Li to trace its path.</div>
+      <div class="ov platelet" id="platelet"></div>
+      <div class="ov legend" id="legend"></div>
+      <div class="ov mtable" id="mtable" hidden></div>
+    </div>
+    <aside class="side">
+      <div class="card">
+        <div class="demos">
+          <button class="demo" id="demoDirect"><span class="ic" aria-hidden="true">▶</span>Play direct path</button>
+          <button class="demo" id="demoBypass"><span class="ic" aria-hidden="true">▶</span>Play bypass path</button>
+          <button class="demo" id="demoMulti"><span class="ic" aria-hidden="true">▶</span>Play multiple ions</button>
+        </div>
+        <div class="msgrow"><div class="msg idle" id="msg">Click a Li to see where it can go.</div><button class="playion" id="playIon">▶ Play ion</button></div>
+        <div class="ionstatus" id="ionStatus"></div>
+        <div class="note" id="demoNote"></div>
+      </div>
+      <div class="card">
+        <div class="ct">Temperature · crossover rate Γ(T)</div>
+        <div class="trow"><button class="tp t15" data-t="15">15 °C</button><button class="tp t25" data-t="25">25 °C</button><input type="range" id="TeRange" min="-10" max="45" step="1" value="25" aria-label="Temperature in °C"></div>
+        <div class="tread">
+          <div><span>Temperature</span><b id="TeVal">25 °C</b><small id="TeK">298.15 K</small></div>
+          <div><span>Crossover rate Γ(T)</span><b id="TeG">0.100 s⁻¹</b><small id="TeW">mean wait 1/Γ = 10.0 s</small></div>
+          <div><span>Model time</span><b id="TeT">—</b><small>1 s on screen = 5 s</small></div>
+        </div>
+        <div class="note">Temperature sets how long a trapped ion waits before crossing. Hops and crossovers are drawn at one fixed speed.</div>
+      </div>
+      <div class="card">
+        <div class="seg" id="segView"><button data-v="3d" class="on">3D crystal</button><button data-v="2d">2D channel</button></div>
+        <div class="row">
+          <button class="btn" id="lookB">Look along [010]</button>
+          <button class="btn" id="resetView">Reset view</button>
+          <label class="chk"><input type="checkbox" id="fwChk" checked>Show framework</label>
+        </div>
+        <div class="ct" style="margin-top:9px;margin-bottom:5px">Teaching example · highlighted channel</div>
+        <div class="seg" id="segEx"><button data-e="0">0 blockers</button><button data-e="1" class="on">1 blocker</button><button data-e="2">2 blockers</button></div>
+      </div>
+      <div class="card result">
+        <div class="lab">Directly accessible lithium, φ</div>
+        <div class="big" id="exPhi"></div>
+        <div class="phit" id="exPhiT"></div>
+        <div class="sub" id="exCase"></div>
+        <button class="link" id="goTest">Change the material or cool the particle →</button>
+      </div>
+    </aside>
+  </section>
+
+  <!-- ======================= TEST THE MODEL ======================= -->
+  <section class="view" id="test" hidden>
+    <div class="exptabs">
+      <button class="exptab on" id="eMat">Change the material</button>
+      <button class="exptab" id="eCool">Cool the particle</button>
+      <span class="exphint" id="ehint">One experiment at a time. Every percentage is calculated, not counted from the channels drawn.</span>
+    </div>
+    <div class="exp" id="expMat">
+      <div class="left">
+        <div class="svgwrap"><svg id="repBig" viewBox="0 0 1000 470" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg"></svg></div>
+        <div class="caption">Eight representative [010] channels with Fe placed at random (fixed seed 2026), drawn to scale in length. Blue: Li that can reach an exposed face. Grey: Li between two Fe.</div>
+      </div>
+      <div class="right">
+        <div class="card">
+          <div class="ct">Design case</div>
+          <div class="cases" id="cases"></div>
+          <div style="margin-top:9px;font-size:16px;font-weight:700" id="caseName"></div>
+          <div class="kv"><span>Fe on Li sites</span><b id="kvF"></b></div>
+          <div class="kv"><span>Channel length along [010]</span><b id="kvL"></b></div>
+        </div>
+        <div class="card result">
+          <div class="lab">Directly accessible lithium</div>
+          <div class="big" id="matPhi"></div>
+          <div class="gain" id="matGain"></div>
+          <div class="stats" id="matStats"></div>
+        </div>
+        <details class="card" id="adjust">
+          <summary>Adjust inputs</summary>
+          <div class="ctl"><label for="fNum">Fe on Li sites, f (%)</label><input type="number" id="fNum" min="0" max="6" step="0.01"></div>
+          <input type="range" id="fRange" min="0" max="6" step="0.01">
+          <div class="ctl"><label for="LNum">Channel length L (nm)</label><input type="number" id="LNum" min="40" max="250" step="1"></div>
+          <input type="range" id="LRange" min="40" max="250" step="1">
+        </details>
+      </div>
+    </div>
+    <div class="exp" id="expCool" hidden>
+      <div class="left">
+        <div class="playbar">
+          <button class="btn" id="playBtn" style="min-width:96px">▶ Play</button>
+          <input type="range" id="tRange" min="0" max="720" step="1" value="0" aria-label="Time">
+          <span class="tval" id="tVal">t = 0 s</span>
+          <button class="btn" id="resetT">↺ Reset</button>
+          <span class="slabel">Animation</span>
+          <select id="animSel"><option value="6">6 s</option><option value="12" selected>12 s</option><option value="24">24 s</option></select>
+        </div>
+        <div class="svgwrap"><svg id="coolPlot" xmlns="http://www.w3.org/2000/svg"></svg></div>
+        <div class="caption">Same particle at both temperatures: channel length, Fe occupancy and blocker positions are fixed. Only the bypass rate Γ(T) changes. Time is in physical seconds; the animation setting changes only how long playback takes.</div>
+      </div>
+      <div class="right">
+        <div class="card">
+          <div class="ct">Same particle</div>
+          <div style="font-size:15px;font-weight:700" id="coolCase"></div>
+          <div class="svgwrap" style="height:150px;margin-top:6px"><svg id="repSmall" viewBox="0 0 1000 470" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg"></svg></div>
+        </div>
+        <div class="card ro" id="coolRO"></div>
+        <details class="card">
+          <summary>Adjust the cooler temperature</summary>
+          <div class="ctl"><label for="TcRange">Cooler temperature</label><b id="TcVal" style="font-family:Consolas,monospace"></b></div>
+          <input type="range" id="TcRange" min="-10" max="24" step="1" value="15">
+          <div class="note">The warmer curve stays at 25 °C, the reference temperature of Γ.</div>
+        </details>
+      </div>
+    </div>
+  </section>
+</main>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-label="Model details">
+  <div class="dhead"><h2>Model details</h2><button class="btn" id="closeD">✕ Close</button></div>
+  <div class="dbody" id="dbody"></div>
+</aside>
+
+<script>
+'use strict';
+/* =====================================================================
+   1. MODEL CONSTANTS (workbook LFP!B17:B23, B44:B47; Section 4.1)
+   ===================================================================== */
+const C = { b_nm: 0.59959, l_nm: 0.300, GammaRef: 0.10, Tref: 298.15, EA: 0.71, kB: 8.617333262e-5,
+            tMax: 720, Crate: 5, Qexp: 86, Qth: 170 };
+const BASE = { f: 1.67, L: 150 };
+
+/* =====================================================================
+   2. SINGLE SHARED CALCULATION FUNCTION (both views use only this)
+   ===================================================================== */
+function phiFromLambda(lam) {
+  if (!(lam > 0)) return 1;
+  if (lam < 1e-4) return 1 - lam * lam / 6 + lam * lam * lam / 12;
+  return (-2 * Math.expm1(-lam) - lam * Math.exp(-lam)) / lam;   // = [2 - (2+λ)e^-λ]/λ  (Eq. 4.1)
+}
+function gammaAt(TC) { const TK = TC + 273.15; return C.GammaRef * Math.exp(-(C.EA / C.kB) * (1 / TK - 1 / C.Tref)); }
+function model(fPct, L, TC, t) {
+  const f = fPct / 100, N = L / C.l_nm, Nf = N * f;
+  let lam = 0, Popen = 1, phi = 1;
+  if (f > 0) { lam = -N * Math.log1p(-f); Popen = Math.exp(-lam); phi = phiFromLambda(lam); }
+  phi = Math.min(1, Math.max(0, phi));
+  const Gamma = gammaAt(TC), byp = 2 * Gamma * t / N;
+  const phiT = Math.min(1, phi + byp);                       // Eq. 4.2
+  const tRef = 3600 / C.Crate, a = 2 * Gamma * tRef / N;
+  const q = (a >= 1 - phi) ? 1 : phi / (1 - a);              // Eq. 4.3
+  return { fPct, f, L, N, Nf, lam, Popen, phi, TC, Gamma, t, byp, phiT, additional: phiT - phi,
+           tRef, a, phiFull: Math.min(1, phi + a), q, qTime: q * tRef,
+           tSat: phi >= 1 ? 0 : (1 - phi) * N / (2 * Gamma) };
+}
+const PRESETS = [
+  { id: 'A', name: 'Baseline', f: 1.67, L: 150 },
+  { id: 'B', name: 'Lower Fe occupancy', f: 0.67, L: 150 },
+  { id: 'C', name: 'Shorter channels', f: 1.67, L: 100 },
+  { id: 'D', name: 'Proposed design', f: 0.67, L: 100, target: true }];
+const phiA = () => model(1.67, 150, 25, 0).phi;
+
+/* =====================================================================
+   3. STATE (shared by both views)
+   ===================================================================== */
+const S = { mode: 'single', Texp: 25, demo: null, tab: 'explore', exp: 'mat', view: '3d', framework: true, example: 1, sel: null,
+            f: BASE.f, L: BASE.L, Tcool: 15, t: 0, playing: false, anim: 12, drawer: false };
+const cam = { yaw: -0.52, pitch: 0.22, zoom: 0.98, anim: null };   // shows the channel length and the sideways hop along c
+const CAM0 = { yaw: -0.52, pitch: 0.22, zoom: 0.98 };
+
+/* =====================================================================
+   4. FORMATTING
+   ===================================================================== */
+const $ = id => document.getElementById(id);
+const NB = ' ';
+const minus = s => String(s).replace(/-/g, '−');
+const pct = (x, d = 2) => (100 * x).toFixed(d) + NB + '%';
+function pctSmall(x) { const p = 100 * x; if (p === 0) return '0' + NB + '%';
+  if (p < 1e-3) { const e = Math.floor(Math.log10(p)); return (p / 10 ** e).toFixed(3) + ' × 10<sup>' + minus(e) + '</sup>' + NB + '%'; }
+  return (p < 0.1 ? p.toPrecision(4) : p.toFixed(2)) + NB + '%'; }
+function num(x, sig = 6) {
+  if (x === 0) return '0';
+  if (Math.abs(x - Math.round(x)) < 1e-9 * Math.max(1, Math.abs(x))) return minus(String(Math.round(x)));
+  const e = Math.floor(Math.log10(Math.abs(x)));
+  if (e < -3 || e > 5) return minus((x / 10 ** e).toFixed(sig - 1)) + ' × 10<sup>' + minus(e) + '</sup>';
+  return minus(x.toPrecision(sig));
+}
+const trim = (x, d) => String(parseFloat(x.toFixed(d)));
+const nStr = N => Math.abs(N - Math.round(N)) < 1e-9 ? String(Math.round(N)) : N.toFixed(2);
+const matchPreset = () => PRESETS.find(p => Math.abs(p.f - S.f) < 1e-9 && Math.abs(p.L - S.L) < 1e-9) || null;
+const caseText = () => { const p = matchPreset(); return (p ? `Case ${p.id} · ` : 'Custom · ') + `${trim(S.f, 2)} % Fe on Li sites · ${trim(S.L, 1)} nm channels`; };
+
+/* =====================================================================
+   5. CRYSTAL STRUCTURE (embedded; expanded with Pnma symmetry)
+   ===================================================================== */
+const STRUCT = {
+  label: 'Olivine LiFePO₄, space group Pnma (no. 62)',
+  source: 'MAGNDATA entry 0.95, Bilbao Crystallographic Server (parent, non-magnetic Pnma structure)',
+  ref: 'G. Rousse, J. Rodríguez-Carvajal, S. Patoux, C. Masquelier, “Magnetic structures of the triphylite LiFePO₄ and of its delithiated form FePO₄,” Chem. Mater. 15, 4082–4090 (2003). DOI: 10.1021/cm0300462',
+  method: 'Neutron powder diffraction, 2 K (positions listed by MAGNDATA; magnetic moments not used)',
+  a: 10.3377, b: 6.0112, c: 4.6950,
+  asym: [ // element, label, site, x, y, z
+    ['Li', 'Li1', 'M1, 4a', 0, 0, 0],
+    ['Fe', 'Fe1', 'M2, 4c', 0.2822, 0.25, 0.9738],
+    ['P', 'P1', '4c', 0.0950, 0.25, 0.418],
+    ['O', 'O1', '4c', 0.0971, 0.25, 0.7428],
+    ['O', 'O2', '4c', 0.4573, 0.25, 0.2067],
+    ['O', 'O3', '8d', 0.166, 0.0464, 0.2851]]
+};
+const PNMA = [ (x, y, z) => [x, y, z], (x, y, z) => [-x + .5, -y, z + .5], (x, y, z) => [-x, y + .5, -z], (x, y, z) => [x + .5, -y + .5, -z + .5],
+               (x, y, z) => [-x, -y, -z], (x, y, z) => [x + .5, y, -z + .5], (x, y, z) => [x, -y + .5, z], (x, y, z) => [-x + .5, y + .5, z + .5] ];
+const mod1 = v => { v = v % 1; if (v < 0) v += 1; return Math.abs(v - 1) < 1e-6 ? 0 : v; };
+function unitCell() {
+  const out = [];
+  for (const [el, lab, site, x, y, z] of STRUCT.asym) {
+    const pts = [];
+    for (const op of PNMA) {
+      const p = op(x, y, z).map(mod1);
+      if (!pts.some(q => q.every((v, i) => { const d = Math.abs(v - p[i]); return Math.min(d, 1 - d) < 1e-4; }))) pts.push(p);
+    }
+    pts.forEach(p => out.push({ el, lab, site, fx: p[0], fy: p[1], fz: p[2] }));
+  }
+  return out;
+}
+const UNIT = unitCell();
+// Displayed region: 1 (a) × 7 (b) × 2 (c) cells; channel = 14 Li sites, (010) faces half a site beyond the ends
+const NA = 1, NB_ = 7, NC = 2, NSITE = 14, Y0 = -0.25, Y1 = 6.75;
+let ATOMS = [], CHANNELS = [], BONDS = [], TCH = 0, NCH_ = 0;
+function buildCrystal() {
+  const { a, b, c } = STRUCT;
+  const Xc = (Y0 + Y1) / 2 * b, Yc = NC * c / 2, Zc = NA * a / 2;
+  const chMap = new Map();
+  for (let ix = -1; ix <= NA; ix++) for (let iy = -1; iy <= NB_; iy++) for (let iz = -1; iz <= NC; iz++)
+    for (const u of UNIT) {
+      const fx = u.fx + ix, fy = u.fy + iy, fz = u.fz + iz, e = 1e-6;
+      if (fx < -e || fx > NA + e || fz < -e || fz > NC + e) continue;
+      if (u.el === 'Li') { if (fy < -e || fy > (NSITE - 1) / 2 + e) continue; }
+      else if (fy < Y0 || fy > Y1) continue;
+      const at = { el: u.el, fx, fy, fz, X: fy * b - Xc, Y: fz * c - Yc, Z: fx * a - Zc };
+      if (u.el === 'Li') {
+        const key = fx.toFixed(3) + ',' + fz.toFixed(3);
+        if (!chMap.has(key)) chMap.set(key, { fx, fz, sites: [] });
+        at.k = Math.round(fy * 2); chMap.get(key).sites[at.k] = at; at.key = key;
+      }
+      ATOMS.push(at);
+    }
+  CHANNELS = [...chMap.values()];
+  CHANNELS.forEach((ch, i) => ch.sites.forEach(s => s.ch = i));
+  TCH = CHANNELS.findIndex(ch => Math.abs(ch.fx - 0.5) < 1e-3 && Math.abs(ch.fz - 0.5) < 1e-3);   // highlighted teaching channel
+  NCH_ = CHANNELS.findIndex(ch => Math.abs(ch.fx - 0.5) < 1e-3 && Math.abs(ch.fz - 1.5) < 1e-3);  // nearest neighboring channel (one c away)
+  const O = ATOMS.filter(t => t.el === 'O');
+  for (const t of ATOMS) {
+    if (t.el !== 'Fe' && t.el !== 'P') continue;
+    const cut = t.el === 'P' ? 1.7 : 2.35;
+    for (const o of O) { const d = Math.hypot(t.X - o.X, t.Y - o.Y, t.Z - o.Z); if (d < cut) BONDS.push([t, o]); }
+  }
+  CHANNELS.forEach(ch => { ch.faceL = { X: Y0 * b - Xc, Y: ch.fz * c - Yc, Z: ch.fx * a - Zc }; ch.faceR = { X: Y1 * b - Xc, Y: ch.fz * c - Yc, Z: ch.fx * a - Zc }; });
+}
+function bondCheck() {   // nearest-neighbour distances in one cell, periodic: verifies the embedded coordinates
+  const { a, b, c } = STRUCT, res = {};
+  for (const cen of ['Li', 'Fe', 'P']) {
+    const at = UNIT.find(u => u.el === cen), n = cen === 'P' ? 4 : 6, d = [];
+    for (const o of UNIT.filter(u => u.el === 'O')) {
+      let best = 99;
+      for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (let k = -1; k <= 1; k++)
+        best = Math.min(best, Math.hypot((o.fx + i - at.fx) * a, (o.fy + j - at.fy) * b, (o.fz + k - at.fz) * c));
+      d.push(best);
+    }
+    d.sort((x, y) => x - y); res[cen] = d.slice(0, n);
+  }
+  return res;
+}
+buildCrystal();
+
+/* =====================================================================
+   6. TEACHING EXAMPLE LOGIC (shared by 3D and 2D)
+   ===================================================================== */
+const EXAMPLES = [[], [6], [4, 9]];
+const blockersOf = ch => S.mode === 'multi' ? (MULTI.fe[ch] || []) : (ch === TCH ? EXAMPLES[S.example] : []);
+function reach(ch, k) {
+  const fe = blockersOf(ch);
+  const leftOK = !fe.some(b => b < k), rightOK = !fe.some(b => b > k);
+  let side = null;
+  if (leftOK && rightOK) side = k <= (NSITE - 1) / 2 ? 'left' : 'right';
+  else if (leftOK) side = 'left'; else if (rightOK) side = 'right';
+  return { side, lb: Math.max(...fe.filter(b => b < k), -1), rb: Math.min(...fe.filter(b => b > k), 99) };
+}
+function selectLi(ch, k) {
+  if (S.mode === 'multi') return;                             // during the multi-ion run, clicks never interrupt it
+  if (blockersOf(ch).includes(k)) return;
+  if (S.sel && S.sel.ch === ch && S.sel.k === k) return;      // same ion: keep its route and progress
+  S.sel = { ch, k }; S.demo = null; prepareIon(); updateMsg(); dirty = true; render2D();
+}
+function updateMsg() {
+  const m = $('msg');
+  if (S.mode === 'multi') { m.className = 'msg multi cap'; m.textContent = 'Ions 1 and 4 have open paths. Ions 2, 3 and 5 sit between two Fe and wait for a crossover.'; updateIonUI(); return; }
+  if (!S.sel) { m.className = 'msg idle'; m.textContent = 'Click a Li to see where it can go.'; }
+  else {
+    const r = reach(S.sel.ch, S.sel.k);
+    if (r.side) { m.className = 'msg ok cap'; m.textContent = 'This Li⁺ has an open path to the surface.'; }
+    else { m.className = 'msg byp cap'; m.textContent = 'Fe blocks both directions in this channel. A bypass into a neighboring channel gives this Li⁺ a route to the surface.'; }
+  }
+  updateIonUI();
+}
+
+/* ---------------------------------------------------------------------
+   ION ANIMATION — teaching illustration only. It follows one selected ion
+   and never feeds into model(); the analytical percentages are unchanged.
+   Route positions are (channel, s) with s = site index; faces at s = −0.5
+   and s = NSITE − 0.5. Times are schematic seconds.
+   --------------------------------------------------------------------- */
+const ION = { route: null, tau: 0, playing: false };
+const START = 1.2, TRAP = 1.6, CROSS = 1.5, EXIT = 0.8;   // schematic seconds; each demo lasts about 5–8 s
+function buildRoute(ch, k) {
+  const r = reach(ch, k), segs = [];
+  const walk = (c, from, side) => {
+    const dir = side === 'left' ? -1 : 1, end = side === 'left' ? -0.5 : NSITE - 0.5, status = `Moving toward the ${side} face along [010]`;
+    const hop = Math.min(1.0, Math.max(0.42, 3.0 / Math.abs(end - from))), dwell = 0.3 * hop;
+    let s0 = from;
+    while (Math.abs(end - s0) > 1e-9) {
+      const nx = Math.abs(end - s0) <= 0.5 + 1e-9 ? end : s0 + dir;
+      segs.push({ kind: 'hop', a: { ch: c, s: s0 }, b: { ch: c, s: nx }, dur: hop * Math.abs(nx - s0), status });
+      if (nx !== end) segs.push({ kind: 'dwell', a: { ch: c, s: nx }, b: { ch: c, s: nx }, dur: dwell, status });
+      s0 = nx;
+    }
+    segs.push({ kind: 'exit', a: { ch: c, s: end }, b: { ch: c, s: end }, dur: EXIT, status: `Reached the ${side} face` });
+  };
+  if (r.side) {
+    segs.push({ kind: 'start', a: { ch, s: k }, b: { ch, s: k }, dur: START, status: 'Starting site: follow this Li⁺' });
+    walk(ch, k, r.side); return { segs, bypass: false, ch, k, exitCh: ch, side: r.side };
+  }
+  segs.push({ kind: 'trap', a: { ch, s: k }, b: { ch, s: k }, dur: TRAP, status: 'Trapped between two Fe blockers' });
+  segs.push({ kind: 'cross', a: { ch, s: k }, b: { ch: NCH_, s: k }, dur: CROSS, status: 'Crossing into the neighboring channel' });
+  const side2 = reach(NCH_, k).side;                       // neighboring channel has a clear route
+  walk(NCH_, k, side2);
+  return { segs, bypass: true, ch, k, exitCh: NCH_, side: side2, lb: r.lb, rb: r.rb };
+}
+const routeTotal = Rt => Rt.segs.reduce((t, g) => t + g.dur, 0);
+function segAt(Rt, tau) {
+  let t = tau;
+  for (let i = 0; i < Rt.segs.length; i++) { const g = Rt.segs[i]; if (t <= g.dur || i === Rt.segs.length - 1) return { g, i, u: g.dur ? Math.min(1, Math.max(0, t / g.dur)) : 1 }; t -= g.dur; }
+}
+const lerpP = (p, q, u) => { const o = {}; for (const key in p) o[key] = p[key] + (q[key] - p[key]) * u; return o; };
+const bez = (p, c, q, u) => lerpP(lerpP(p, c, u), lerpP(c, q, u), u);
+const ease = u => u < .5 ? 2 * u * u : 1 - (-2 * u + 2) ** 2 / 2;
+// position along the route: map(ch, s) gives a point in the current view, ctrl(A, B) the bypass control point
+function pointAt(Rt, tau, map, ctrl) {
+  const { g, u } = segAt(Rt, tau);
+  if (g.kind === 'cross') { const A = map(g.a.ch, g.a.s), B = map(g.b.ch, g.b.s); return { p: bez(A, ctrl(A, B), B, ease(u)), kind: 'cross' }; }
+  if (g.kind === 'hop') return { p: map(g.a.ch, g.a.s + (g.b.s - g.a.s) * ease(u)), kind: 'hop' };
+  return { p: map(g.a.ch, g.a.s), kind: g.kind };
+}
+function sampleRoute(Rt, t1, map, ctrl, t0 = 0) {   // runs of points, split where the route enters or leaves the crossover
+  const T = routeTotal(Rt), end = Math.min(t1, T), runs = [];
+  let cur = null;
+  for (let t = Math.max(0, Math.min(t0, end)); ; t = Math.min(end, t + 0.03)) {
+    const q = pointAt(Rt, t, map, ctrl), cross = q.kind === 'cross';
+    if (!cur || cur.cross !== cross) { const prev = cur && cur.pts[cur.pts.length - 1]; cur = { cross, pts: prev ? [prev] : [] }; runs.push(cur); }
+    cur.pts.push(q.p);
+    if (t >= end) break;
+  }
+  return runs;
+}
+function routePathCS(Rt) {                        // (channel, s) samples outside the crossover, for checks
+  const out = [], T = routeTotal(Rt);
+  const at = t => pointAt(Rt, t, (ch, s) => ({ ch, s }), (A, B) => A);
+  for (let i = 0; i <= Math.ceil(T / 0.01); i++) { const q = at(Math.min(i * 0.01, T)); if (q.kind !== 'cross') out.push(q.p); }
+  const last = at(T); out.push(last.p);
+  return out;
+}
+const ionDone = () => ION.route && ION.tau >= routeTotal(ION.route) - 1e-9;
+const ionActive = () => ION.route && ION.tau > 0;
+const ionVacated = () => ION.route && ION.tau > (ION.route.bypass ? TRAP : START) + 1e-6;
+const ionStage = () => ION.route && ionActive() ? (ionDone() ? 'done' : segAt(ION.route, ION.tau).g.kind) : '';
+const TRAIL = 1.3;   // trail length in schematic seconds
+// fading trail: list of short segments with opacity rising toward the ion
+function trailSegs(Rt, map, ctrl) {
+  const out = [], t0 = Math.max(0, ION.tau - TRAIL);
+  let prev = null;
+  for (let t = t0; ; t = Math.min(ION.tau, t + 0.03)) {
+    const q = pointAt(Rt, t, map, ctrl);
+    if (prev) out.push({ a: prev.p, b: q.p, cross: q.kind === 'cross', w: (t - t0) / Math.max(1e-6, ION.tau - t0) });
+    prev = q; if (t >= ION.tau) break;
+  }
+  return out;
+}
+function prepareIon() { ION.route = S.sel ? buildRoute(S.sel.ch, S.sel.k) : null; ION.tau = 0; ION.playing = false; updateIonUI(); dirty = true; }
+function playIon() { if (!ION.route) return; if (ionDone()) ION.tau = 0; ION.playing = true; lastIon = null; updateIonUI(); }
+function toggleIon() { if (!ION.route) return; if (ION.playing) { ION.playing = false; updateIonUI(); } else playIon(); }
+function ionStageText() {
+  if (!ION.route) return '';
+  if (ionDone()) return `Reached the surface (${ION.route.side} face)`;
+  if (ION.tau === 0 && !ION.playing) return S.demo === 'direct' ? 'Ready: press Play direct path' : S.demo === 'bypass' ? 'Ready: press Play bypass path' : 'Ready: press Play ion';
+  return segAt(ION.route, ION.tau).g.status + (ION.playing ? '' : ' (paused)');
+}
+function updateIonUI() {
+  const b = $('playIon'); if (!b) return;
+  if (S.mode === 'multi') { updateMultiUI(); return; }
+  $('demoMulti').classList.remove('on'); $('demoNote').textContent = NOTE_SINGLE; updateTempUI();
+  b.disabled = !ION.route;
+  b.textContent = ION.playing ? '❚❚ Pause' : ionDone() ? '↺ Replay' : ION.tau > 0 ? '▶ Resume' : '▶ Play ion';
+  const st = $('ionStatus'), txt = ionStageText(), g = ION.route && !ionDone() && ION.tau > 0 ? segAt(ION.route, ION.tau).g.kind : '';
+  st.textContent = txt;
+  st.className = 'ionstatus' + (ionDone() || g === 'exit' ? ' done' : g === 'cross' ? ' cross' : g === 'trap' ? ' trap' : '');
+  $('demoDirect').classList.toggle('on', S.demo === 'direct'); $('demoBypass').classList.toggle('on', S.demo === 'bypass');
+}
+function worldOf(ch, s) {
+  const { a, b, c } = STRUCT, Xc = (Y0 + Y1) / 2 * b, Yc = NC * c / 2, Zc = NA * a / 2, C_ = CHANNELS[ch];
+  return { X: s / 2 * b - Xc, Y: C_.fz * c - Yc, Z: C_.fx * a - Zc };
+}
+
+/* ---------------------------------------------------------------------
+   MULTIPLE-ION RUN — illustration only; it never feeds into model().
+   Waiting before a crossover follows Γ(T) from the shared gammaAt():
+   each trapped ion i has a fixed draw E_i = −ln(u_i) (seed WAIT_SEED) and
+   crosses when ∫Γ(T(t)) dt reaches E_i. At constant T it waits E_i / Γ(T).
+   Changing T during a run changes the rate from that moment on.
+   Hops and the crossover itself use fixed schematic durations (not T-dependent).
+   --------------------------------------------------------------------- */
+const KMODEL = 5;                                                     // model seconds per screen second
+const HOPM = 2.0, DWELLM = 0.6, CROSSM = 12, STARTM = 3, TRAILM = 6;  // model seconds, independent of T
+const WAIT_SEED = 216;
+const NOTE_SINGLE = 'The animation illustrates one possible route. The model predicts the fraction of accessible lithium. Playback time is schematic.';
+const NOTE_MULTI = 'The animation illustrates selected ions. The model predicts accessibility across many channels.';
+let CHB = -1, CHB2 = -1, lastMulti = null;
+const MULTI = { ions: [], t: 0, playing: false, fe: {} };
+const chIndex = (fx, fz) => CHANNELS.findIndex(ch => Math.abs(ch.fx - fx) < 1e-3 && Math.abs(ch.fz - fz) < 1e-3);
+function reachFe(fe, k) { const l = !fe.some(b => b < k), r = !fe.some(b => b > k); return l && r ? (k <= (NSITE - 1) / 2 ? 'left' : 'right') : l ? 'left' : r ? 'right' : null; }
+function walkM(ch, from, side) {
+  const dir = side === 'left' ? -1 : 1, end = side === 'left' ? -0.5 : NSITE - 0.5, segs = [];
+  let s0 = from;
+  while (Math.abs(end - s0) > 1e-9) {
+    const nx = Math.abs(end - s0) <= 0.5 + 1e-9 ? end : s0 + dir;
+    segs.push({ kind: 'hop', a: { ch, s: s0 }, b: { ch, s: nx }, dur: HOPM * Math.abs(nx - s0) });
+    if (nx !== end) segs.push({ kind: 'dwell', a: { ch, s: nx }, b: { ch, s: nx }, dur: DWELLM });
+    s0 = nx;
+  }
+  return { segs, side, ch, end, dur: segs.reduce((t, g) => t + g.dur, 0) };
+}
+function initMulti() {
+  CHB = chIndex(1, 0); CHB2 = chIndex(1, 1);                         // front channels: (1,0) with two Fe, (1,1) clear
+  MULTI.fe = { [TCH]: [4, 9], [CHB]: [3, 9] };                       // sites 5 & 10, and 4 & 10 of 14
+  const spec = [{ id: 1, ch: TCH, k: 2 }, { id: 2, ch: TCH, k: 5, to: NCH_ }, { id: 3, ch: TCH, k: 8, to: NCH_ },
+                { id: 4, ch: CHB, k: 11 }, { id: 5, ch: CHB, k: 6, to: CHB2 }];
+  const rnd = mulberry32(WAIT_SEED);
+  MULTI.ions = spec.map(sp => {
+    const bypass = sp.to !== undefined;
+    const io = { ...sp, bypass, E: bypass ? -Math.log(rnd()) : 0, H: 0, crossedAt: null };
+    io.walk = bypass ? walkM(sp.to, sp.k, reachFe(MULTI.fe[sp.to] || [], sp.k)) : walkM(sp.ch, sp.k, reachFe(MULTI.fe[sp.ch] || [], sp.k));
+    return io;
+  });
+  resetMulti();
+}
+function resetMulti() { MULTI.t = 0; MULTI.ions.forEach(io => { io.H = 0; io.crossedAt = null; }); }
+const walkStart = io => io.bypass ? (io.crossedAt === null ? Infinity : io.crossedAt + CROSSM) : STARTM;
+const doneAt = io => walkStart(io) + io.walk.dur;
+function mPhase(io, t) {
+  if (io.bypass) { if (io.crossedAt === null || t < io.crossedAt) return 'wait'; if (t < io.crossedAt + CROSSM) return 'cross'; }
+  else if (t < STARTM) return 'start';
+  return t >= doneAt(io) ? 'done' : 'walk';
+}
+function mPoint(io, t, map, ctrl) {
+  const ph = mPhase(io, t);
+  if (ph === 'wait' || ph === 'start') return { p: map(io.ch, io.k), kind: ph };
+  if (ph === 'cross') { const A = map(io.ch, io.k), B = map(io.to, io.k); return { p: bez(A, ctrl(A, B), B, ease((t - io.crossedAt) / CROSSM)), kind: 'cross' }; }
+  if (ph === 'done') return { p: map(io.walk.ch, io.walk.end), kind: 'done' };
+  return { p: pointAt(io.walk, t - walkStart(io), map, ctrl).p, kind: 'walk' };
+}
+function multiStep(dt) {
+  const G = gammaAt(S.Texp), t0 = MULTI.t;
+  for (const io of MULTI.ions) if (io.bypass && io.crossedAt === null) {
+    const need = (io.E - io.H) / G;
+    if (need <= dt) { io.H = io.E; io.crossedAt = t0 + need; } else io.H += G * dt;
+  }
+  const end = Math.max(...MULTI.ions.map(doneAt));
+  MULTI.t = Math.min(t0 + dt, end);
+  if (MULTI.t >= end) MULTI.playing = false;
+}
+const multiDone = () => MULTI.ions.every(io => mPhase(io, MULTI.t) === 'done');
+function multiVacated() { const s = new Set(); for (const io of MULTI.ions) { const ph = mPhase(io, MULTI.t); if (ph !== 'wait' && ph !== 'start') s.add(io.ch + ':' + io.k); } return s; }
+function multiFaceFlash() {
+  const f = [false, false];
+  for (const io of MULTI.ions) { const d = doneAt(io); if (isFinite(d) && MULTI.t >= d && MULTI.t - d < 4) f[io.walk.side === 'left' ? 0 : 1] = true; }
+  return f;
+}
+function startMulti() {
+  ION.playing = false; ION.route = null; S.sel = null;
+  S.mode = 'multi'; S.demo = 'multi';
+  resetMulti(); MULTI.playing = true; lastMulti = null;
+  $('mtable').hidden = false;
+  updateMsg(); updateExplore(); dirty = true; render2D();
+}
+function toggleMulti() { if (MULTI.playing) MULTI.playing = false; else { if (multiDone()) resetMulti(); MULTI.playing = true; lastMulti = null; } updateMultiUI(); dirty = true; render2Ddyn(); }
+function exitMulti() { MULTI.playing = false; S.mode = 'single'; S.demo = null; $('mtable').hidden = true; dirty = true; updateExplore(); }
+function updateMultiUI() {
+  const b = $('playIon'), done = multiDone();
+  b.disabled = false;
+  b.textContent = MULTI.playing ? '❚❚ Pause' : done ? '↺ Replay' : MULTI.t > 0 ? '▶ Resume' : '▶ Play';
+  const trapped = MULTI.ions.filter(io => io.bypass), crossed = trapped.filter(io => io.crossedAt !== null).length;
+  const crossing = MULTI.ions.some(io => mPhase(io, MULTI.t) === 'cross');
+  const st = $('ionStatus');
+  st.textContent = `t = ${MULTI.t.toFixed(1)} s · ${crossed} of ${trapped.length} trapped ions ${crossed === 1 ? 'has' : 'have'} crossed` + (done ? ' · all reached the surface' : MULTI.playing ? '' : ' (paused)');
+  st.className = 'ionstatus' + (done ? ' done' : crossing ? ' cross' : '');
+  $('demoDirect').classList.remove('on'); $('demoBypass').classList.remove('on'); $('demoMulti').classList.add('on');
+  $('demoNote').textContent = NOTE_MULTI;
+  renderMTable(); updateTempUI();
+}
+function renderMTable() {
+  const t = MULTI.t;
+  const rows = MULTI.ions.map(io => {
+    const ph = mPhase(io, t), side = io.walk.side;
+    const cx = io.bypass ? (io.crossedAt !== null ? `<span class="x">${io.crossedAt.toFixed(1)} s</span>` : '<span class="w">not yet</span>') : '—';
+    const now = ph === 'start' ? 'about to move' : ph === 'wait' ? '<span class="w">waiting between Fe</span>' : ph === 'cross' ? '<span class="x">crossing</span>'
+      : ph === 'walk' ? `moving to ${side} face` : `<span class="d">at ${side} face (${doneAt(io).toFixed(1)} s)</span>`;
+    return `<tr><td><span class="badge">${io.id}</span></td><td>${io.bypass ? 'bypass' : 'direct'}</td><td class="n">${cx}</td><td>${now}</td></tr>`;
+  }).join('');
+  $('mtable').innerHTML = `<div class="mh">Model time t = ${t.toFixed(1)} s · ${S.Texp} °C · Γ = ${num(gammaAt(S.Texp), 3)} s⁻¹</div>` +
+    `<table><tr><th>Ion</th><th>Route</th><th>Crossover at</th><th>Now</th></tr>${rows}</table>`;
+}
+function updateTempUI() {
+  const G = gammaAt(S.Texp);
+  $('TeVal').textContent = `${S.Texp} °C`; $('TeK').textContent = `${(S.Texp + 273.15).toFixed(2)} K`;
+  $('TeG').textContent = `${num(G, 3)} s⁻¹`; $('TeW').textContent = `mean wait 1/Γ = ${(1 / G).toFixed(1)} s`;
+  $('TeT').textContent = S.mode === 'multi' ? `${MULTI.t.toFixed(1)} s` : '—';
+  if (document.activeElement !== $('TeRange')) $('TeRange').value = S.Texp;
+  document.querySelectorAll('.tp').forEach(b => b.classList.toggle('on', +b.dataset.t === S.Texp));
+}
+function setTemp(v) { S.Texp = v; updateTempUI(); updateExplore(); if (S.mode === 'multi') renderMTable(); if (S.drawer) renderDetails(); dirty = true; }
+// 3D overlay for the multi-ion run
+function drawMulti3D(now) {
+  const t = MULTI.t;
+  let labelled = false;
+  for (const io of MULTI.ions) if (io.bypass) {
+    const A = worldOf(io.ch, io.k), B = worldOf(io.to, io.k), Cc = ctrl3(A, B), ph = mPhase(io, t), pts = [];
+    for (let i = 0; i <= 24; i++) pts.push(project(bez(A, Cc, B, i / 24)));
+    ctx.strokeStyle = ph === 'cross' ? 'rgba(123,63,228,0.95)' : 'rgba(123,63,228,0.42)'; ctx.lineWidth = ph === 'cross' ? 4.5 : 2.5; ctx.setLineDash([8, 6]);
+    ctx.beginPath(); pts.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.stroke(); ctx.setLineDash([]);
+    if (ph === 'cross' && !labelled) { const M = pts[12]; label(M.x + 30, M.y + 28, 'Illustrative cross-channel bypass', '#5b25c0', 15.5, 'left'); labelled = true; }
+  }
+  ctx.lineCap = 'round';
+  for (const io of MULTI.ions) {
+    const t0 = Math.max(0, t - TRAILM); let prev = null;
+    for (let s = t0; ; s = Math.min(t, s + 0.25)) {
+      const q = mPoint(io, s, worldOf, ctrl3), P = project(q.p);
+      if (prev && Math.hypot(P.x - prev.x, P.y - prev.y) > 0.3) {
+        const w = (s - t0) / Math.max(1e-6, t - t0);
+        ctx.strokeStyle = q.kind === 'cross' ? `rgba(123,63,228,${0.85 * w})` : `rgba(201,138,0,${0.8 * w})`; ctx.lineWidth = 2.5 + 5 * w;
+        ctx.beginPath(); ctx.moveTo(prev.x, prev.y); ctx.lineTo(P.x, P.y); ctx.stroke();
+      }
+      prev = P; if (s >= t) break;
+    }
+  }
+  ctx.lineCap = 'butt';
+  const list = MULTI.ions.map(io => { const q = mPoint(io, t, worldOf, ctrl3); return { io, q, P: project(q.p) }; }).sort((u, v) => u.P.z - v.P.z);
+  for (const { io, q, P } of list) {
+    const ri = Math.max(10, RAD.Li * 0.95 * P.k);
+    if (q.kind === 'wait') { ctx.strokeStyle = '#b97f00'; ctx.lineWidth = 3; ctx.setLineDash([5, 3]); ctx.beginPath(); ctx.arc(P.x, P.y, ri + 7 + 4 * Math.sin((now || 0) / 150 + io.id), 0, 6.2832); ctx.stroke(); ctx.setLineDash([]); }
+    const g = ctx.createRadialGradient(P.x, P.y, ri * 0.5, P.x, P.y, ri * 2.2);
+    g.addColorStop(0, 'rgba(255,196,0,0.55)'); g.addColorStop(1, 'rgba(255,196,0,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(P.x, P.y, ri * 2.2, 0, 6.2832); ctx.fill();
+    sphere(P.x, P.y, ri, [255, 210, 26], 1);
+    ctx.strokeStyle = '#141b2b'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(P.x, P.y, ri + 1.5, 0, 6.2832); ctx.stroke();
+    ctx.font = `800 ${Math.max(12, Math.min(16, ri))}px "Segoe UI",sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#141b2b'; ctx.fillText(String(io.id), P.x, P.y + 1);
+    if (q.kind === 'wait') label(P.x, P.y - ri - 18, 'waiting', '#8a5a00', 12.5, 'center');
+  }
+}
+// 2D overlay for the multi-ion run
+function multi2DStatic(map) {
+  let h = '';
+  for (const io of MULTI.ions) if (io.bypass) {
+    const A = map(io.ch, io.k), B = map(io.to, io.k), Cc = ctrl2(A, B);
+    h += `<path d="M${A.x},${A.y} Q${Cc.x},${Cc.y} ${B.x},${B.y}" fill="none" stroke="#7b3fe4" stroke-opacity="0.45" stroke-width="3" stroke-dasharray="8 6"/>`;
+  }
+  return h;
+}
+function multi2DDyn() {
+  const { map, ys } = layout2D(), t = MULTI.t, fl = multiFaceFlash();
+  let h = '';
+  [X2.x0 - 10, X2.x1].forEach((fx, i) => { if (fl[i]) h += `<rect x="${fx - 6}" y="${ys[0] - 56}" width="22" height="${ys[ys.length - 1] - ys[0] + 112}" fill="rgba(11,143,80,0.35)" stroke="#0b8f50" stroke-width="3"/>`; });
+  for (const key of multiVacated()) { const [ch, k] = key.split(':').map(Number), o = map(ch, k); h += `<circle cx="${o.x}" cy="${o.y}" r="17" fill="#fefefe" stroke="#1f6fd1" stroke-width="2" stroke-dasharray="4 3"/>`; }
+  let labelled = false;
+  for (const io of MULTI.ions) if (io.bypass && mPhase(io, t) === 'cross') {
+    const A = map(io.ch, io.k), B = map(io.to, io.k), Cc = ctrl2(A, B);
+    h += `<path d="M${A.x},${A.y} Q${Cc.x},${Cc.y} ${B.x},${B.y}" fill="none" stroke="#7b3fe4" stroke-width="5" stroke-dasharray="9 6"/>`;
+    if (!labelled) { const M = bez(A, Cc, B, 0.5); h += `<rect x="${M.x + 16}" y="${M.y - 14}" width="286" height="26" rx="5" fill="#fefefe" stroke="#7b3fe4"/><text x="${M.x + 24}" y="${M.y + 5}" fill="#5b25c0" font-size="16" font-weight="700">Illustrative cross-channel bypass</text>`; labelled = true; }
+  }
+  for (const io of MULTI.ions) {
+    const t0 = Math.max(0, t - TRAILM); let prev = null;
+    for (let s = t0; ; s = Math.min(t, s + 0.25)) {
+      const q = mPoint(io, s, map, ctrl2);
+      if (prev && Math.hypot(q.p.x - prev.x, q.p.y - prev.y) > 0.3) {
+        const w = (s - t0) / Math.max(1e-6, t - t0);
+        h += `<line x1="${prev.x.toFixed(1)}" y1="${prev.y.toFixed(1)}" x2="${q.p.x.toFixed(1)}" y2="${q.p.y.toFixed(1)}" stroke="${q.kind === 'cross' ? '#7b3fe4' : '#c98a00'}" stroke-opacity="${(0.85 * w).toFixed(2)}" stroke-width="${(3 + 6 * w).toFixed(1)}" stroke-linecap="round"/>`;
+      }
+      prev = q.p; if (s >= t) break;
+    }
+  }
+  for (const io of MULTI.ions) {
+    const q = mPoint(io, t, map, ctrl2), P = q.p;
+    if (q.kind === 'wait') h += `<circle cx="${P.x}" cy="${P.y}" r="${(24 + 3 * Math.sin(performance.now() / 150 + io.id)).toFixed(1)}" fill="none" stroke="#b97f00" stroke-width="3" stroke-dasharray="5 3"/>`;
+    h += `<circle class="mion" data-id="${io.id}" cx="${P.x}" cy="${P.y}" r="16" fill="#ffd21a" stroke="#141b2b" stroke-width="3"/><text x="${P.x}" y="${P.y + 5.5}" fill="#141b2b" font-size="15" font-weight="800" text-anchor="middle">${io.id}</text>`;
+    if (q.kind === 'wait') h += `<text x="${P.x}" y="${P.y - 31}" fill="#8a5a00" font-size="13" font-weight="700" text-anchor="middle">waiting</text>`;
+  }
+  return h;
+}
+
+const ctrl3 = (A, B) => ({ X: (A.X + B.X) / 2 + 2.4, Y: (A.Y + B.Y) / 2 + 1.2, Z: (A.Z + B.Z) / 2 + 3.0 });   // wide sideways arc, visible from the default view
+
+/* =====================================================================
+   7. 3D RENDERER (canvas, painter's algorithm, no external library)
+   ===================================================================== */
+const cv = $('c3d'), ctx = cv.getContext('2d');
+let W = 0, H = 0, DPR = 1, dirty = true, proj = [];
+const COL = { Li: [40, 120, 220], Fe: [176, 140, 110], P: [230, 180, 70], O: [215, 70, 70], FeLi: [240, 118, 28] };
+const RAD = { Li: 0.80, LiDim: 0.55, Fe: 0.42, P: 0.32, O: 0.27, FeLi: 0.98 };
+function resize3D() {
+  const r = cv.getBoundingClientRect(); DPR = window.devicePixelRatio || 1;
+  W = r.width; H = r.height; cv.width = Math.max(1, Math.round(W * DPR)); cv.height = Math.max(1, Math.round(H * DPR)); dirty = true;
+}
+function project(p) {
+  const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw), cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+  const x1 = p.X * cy + p.Z * sy, z1 = -p.X * sy + p.Z * cy;
+  const y2 = p.Y * cp - z1 * sp, z2 = p.Y * sp + z1 * cp;
+  const D = 140, per = D / (D - z2);
+  const s = Math.min(W / 56, H / 26) * cam.zoom;
+  return { x: W * 0.5 + x1 * s * per, y: H * 0.47 - y2 * s * per, z: z2, k: s * per };
+}
+function shade(rgb, f) { return `rgb(${rgb.map(v => Math.max(0, Math.min(255, Math.round(v * f)))).join(',')})`; }
+function sphere(x, y, r, rgb, alpha) {
+  const g = ctx.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.08, x, y, r);
+  g.addColorStop(0, shade(rgb, 1.65)); g.addColorStop(0.45, shade(rgb, 1.0)); g.addColorStop(1, shade(rgb, 0.42));
+  ctx.globalAlpha = alpha; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1;
+}
+function arrowHead(x0, y0, x1, y1, col, size) {
+  const a = Math.atan2(y1 - y0, x1 - x0);
+  ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x1, y1);
+  ctx.lineTo(x1 - size * Math.cos(a - 0.45), y1 - size * Math.sin(a - 0.45));
+  ctx.lineTo(x1 - size * Math.cos(a + 0.45), y1 - size * Math.sin(a + 0.45)); ctx.closePath(); ctx.fill();
+}
+function label(x, y, txt, col, size = 14, align = 'left') {
+  ctx.font = `600 ${size}px "Segoe UI",Tahoma,sans-serif`; ctx.textAlign = align; ctx.textBaseline = 'middle';
+  const w = ctx.measureText(txt).width, x0 = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x;
+  ctx.fillStyle = 'rgba(255,255,255,0.93)'; ctx.fillRect(x0 - 5, y - size * 0.75, w + 10, size * 1.5);
+  ctx.fillStyle = col; ctx.fillText(txt, x, y);
+}
+function draw3D(now) {
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.clearRect(0, 0, W, H);
+  const { a, b, c } = STRUCT;
+  const items = [];
+  // (010) faces as translucent quads
+  const Xc = (Y0 + Y1) / 2 * b, Yc = NC * c / 2, Zc = NA * a / 2;
+  const faceQuad = fy => [[-0.12, -0.12], [NA + 0.12, -0.12], [NA + 0.12, NC + 0.12], [-0.12, NC + 0.12]]
+    .map(([fx, fz]) => project({ X: fy * b - Xc, Y: fz * c - Yc, Z: fx * a - Zc }));
+  const faces = [faceQuad(Y0), faceQuad(Y1)];
+  const sideSel = ION.route ? ION.route.side : null, dim = (ionActive() || S.mode === 'multi') ? 0.55 : 1, stg = ionStage(), flash = stg === 'exit' || stg === 'done';
+  const exitFace = ION.route ? (ION.route.side === 'left' ? 0 : 1) : -1, mFlash = S.mode === 'multi' ? multiFaceFlash() : [false, false];
+  faces.forEach((q, i) => items.push({ z: q.reduce((s, p) => s + p.z, 0) / 4 - 3, draw: () => {
+    ctx.beginPath(); q.forEach((p, j) => j ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.closePath();
+    const hot = i === exitFace || mFlash[i], lit = (i === exitFace && flash) || mFlash[i];
+    ctx.fillStyle = lit ? `rgba(11,143,80,${stg === 'exit' ? 0.22 + 0.12 * Math.sin((now || 0) / 90) : 0.18})` : 'rgba(15,150,144,0.10)'; ctx.fill();
+    ctx.strokeStyle = hot ? '#0b8f50' : 'rgba(15,150,144,0.85)'; ctx.lineWidth = lit ? 6 : hot ? 3.5 : 2; ctx.stroke();
+  } }));
+  // framework bonds
+  if (S.framework) for (const [p, o] of BONDS) {
+    const A = project(p), B = project(o);
+    items.push({ z: (A.z + B.z) / 2 - 0.01, draw: () => { ctx.strokeStyle = `rgba(60,70,95,${0.20 * dim})`; ctx.lineWidth = 1.1; ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.stroke(); } });
+  }
+  // highlighted channel tubes
+  const tube = (chi, col, wf, z) => { const C_ = CHANNELS[chi], L_ = project(C_.faceL), R_ = project(C_.faceR); items.push({ z, draw: () => { ctx.strokeStyle = col; ctx.lineCap = 'round'; ctx.lineWidth = Math.max(8, wf * (L_.k + R_.k) / 2); ctx.beginPath(); ctx.moveTo(L_.x, L_.y); ctx.lineTo(R_.x, R_.y); ctx.stroke(); ctx.lineCap = 'butt'; } }); };
+  if (S.mode === 'multi') { tube(TCH, 'rgba(31,111,209,0.24)', 2.4, -1e9); tube(CHB, 'rgba(31,111,209,0.24)', 2.4, -1e9 + 1); tube(NCH_, 'rgba(123,63,228,0.18)', 2.0, -1e9 + 2); tube(CHB2, 'rgba(123,63,228,0.18)', 2.0, -1e9 + 3); }
+  else { tube(TCH, 'rgba(31,111,209,0.30)', 2.4, -1e9); if (ION.route && ION.route.bypass) tube(NCH_, 'rgba(123,63,228,0.22)', 2.0, -1e9 + 1); }
+  // atoms
+  proj = [];
+  const feMap = CHANNELS.map((_, i) => new Set(blockersOf(i)));
+  const emph = new Set(S.mode === 'multi' ? [TCH, CHB, NCH_, CHB2] : [TCH]), mVac = S.mode === 'multi' ? multiVacated() : null;
+  for (const t of ATOMS) {
+    if (t.el !== 'Li' && !S.framework) continue;
+    const P = project(t);
+    if (t.el === 'Li') {
+      const isT = emph.has(t.ch), isFe = feMap[t.ch].has(t.k);
+      if (isFe) {
+        const r = RAD.FeLi * P.k;
+        items.push({ z: P.z, draw: () => {
+          sphere(P.x, P.y, r, COL.FeLi, 1);
+          ctx.strokeStyle = '#7a3500'; ctx.lineWidth = 2; ctx.beginPath();
+          const d = r * 1.45; ctx.moveTo(P.x, P.y - d); ctx.lineTo(P.x + d, P.y); ctx.lineTo(P.x, P.y + d); ctx.lineTo(P.x - d, P.y); ctx.closePath(); ctx.stroke();
+          if (r > 8) { ctx.font = `700 ${Math.min(16, r * 0.95)}px "Segoe UI",sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#2a1200'; ctx.fillText('Fe', P.x, P.y + 1); }
+        } });
+      } else {
+        const r = (isT ? RAD.Li : RAD.LiDim) * P.k, al = (isT ? 1 : 0.42) * (dim < 1 ? 0.6 : 1);
+        const sel = S.sel && S.sel.ch === t.ch && S.sel.k === t.k, vac = (sel && ionVacated()) || (mVac !== null && mVac.has(t.ch + ':' + t.k));
+        proj.push({ t, x: P.x, y: P.y, r, z: P.z });
+        items.push({ z: P.z, draw: () => {
+          if (vac) { ctx.strokeStyle = '#1f6fd1'; ctx.lineWidth = 2; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.arc(P.x, P.y, r, 0, 6.2832); ctx.stroke(); ctx.setLineDash([]); return; }
+          sphere(P.x, P.y, r, COL.Li, al); if (sel) { ctx.strokeStyle = '#141b2b'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(P.x, P.y, r + 4, 0, 6.2832); ctx.stroke(); } } });
+      }
+    } else {
+      const r = RAD[t.el] * P.k, al = t.el === 'O' ? 0.32 : 0.45;
+      items.push({ z: P.z, draw: () => sphere(P.x, P.y, r, COL[t.el], al * dim) });
+    }
+  }
+  items.sort((u, v) => u.z - v.z).forEach(it => it.draw());
+  // face labels
+  [[faces[0], 'exposed (010) face'], [faces[1], 'exposed (010) face']].forEach(([q]) => {
+    const top = q.reduce((m, p) => p.y < m.y ? p : m, q[0]);
+    label(top.x, top.y - 14, 'exposed (010) face', '#0f9690', 13, 'center');
+  });
+  // selected ion: route preview, trail and moving Li+ marker
+  if (S.sel && ION.route) {
+    const Rt = ION.route, T = routeTotal(Rt), stage = ionActive() && !ionDone() ? segAt(Rt, ION.tau).g.kind : '';
+    const pr = runs => runs.map(r => ({ cross: r.cross, pts: r.pts.map(project) }));
+    const stroke = (pts, col, w, dash) => { if (pts.length < 2) return; ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.setLineDash(dash || []); ctx.beginPath(); pts.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.stroke(); ctx.setLineDash([]); ctx.lineCap = 'butt'; };
+    // whole route, faint
+    const full = pr(sampleRoute(Rt, T, worldOf, ctrl3));
+    full.forEach(r => stroke(r.pts, r.cross ? (stage === 'cross' ? 'rgba(123,63,228,0.95)' : 'rgba(123,63,228,0.55)') : 'rgba(11,143,80,0.38)', r.cross ? 4 : 3, r.cross ? [9, 6] : [7, 6]));
+    const lastRun = full[full.length - 1].pts; const E = lastRun[lastRun.length - 1], E0 = lastRun[Math.max(0, lastRun.length - 4)];
+    arrowHead(E0.x, E0.y, E.x, E.y, 'rgba(11,143,80,0.8)', 16);
+    if (Rt.bypass) {
+      const ch = CHANNELS[Rt.ch];
+      for (const bk of [Rt.lb, Rt.rb]) { const B = project(ch.sites[bk]), hot = stage === 'trap' || (S.demo === 'bypass' && !ionActive()); ctx.strokeStyle = '#b97f00'; ctx.lineWidth = hot ? 4.5 : 3; ctx.setLineDash([6, 4]); ctx.beginPath(); ctx.arc(B.x, B.y, RAD.FeLi * B.k * 1.75 + (hot ? 7 + 3 * Math.sin((now || 0) / 120) : 4), 0, 6.2832); ctx.stroke(); ctx.setLineDash([]); }
+      const A = worldOf(Rt.ch, Rt.k), B = worldOf(NCH_, Rt.k), M = project(bez(A, ctrl3(A, B), B, 0.5)), Q = project(B);
+      label(M.x + 34, M.y + 30, 'Illustrative cross-channel bypass', stage === 'cross' ? '#141b2b' : '#5b25c0', stage === 'cross' ? 16 : 14.5, 'left');
+      label(Q.x - RAD.Li * Q.k - 12, Q.y - 4, 'neighboring channel', '#3b4660', 12.5, 'right');
+    }
+    // short fading trail behind the ion
+    if (ION.tau > 0) { ctx.lineCap = 'round'; for (const sg of trailSegs(Rt, worldOf, ctrl3)) { const A = project(sg.a), B = project(sg.b); ctx.strokeStyle = sg.cross ? `rgba(123,63,228,${0.9 * sg.w})` : `rgba(201,138,0,${0.85 * sg.w})`; ctx.lineWidth = 3 + 5 * sg.w; ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.stroke(); } ctx.lineCap = 'butt'; }
+    // the moving ion
+    const I = project(pointAt(Rt, ION.tau, worldOf, ctrl3).p), ri = Math.max(9, RAD.Li * 0.9 * I.k);
+    const g = ctx.createRadialGradient(I.x, I.y, ri * 0.4, I.x, I.y, ri * 2.6);
+    g.addColorStop(0, 'rgba(255,196,0,0.75)'); g.addColorStop(1, 'rgba(255,196,0,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(I.x, I.y, ri * 2.6, 0, 6.2832); ctx.fill();
+    if (stg === 'start' || stg === 'trap' || (!ionActive() && !ION.playing)) { const pulse = ri + 8 + 5 * Math.sin((now || 0) / 140); ctx.strokeStyle = '#8a5a00'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(I.x, I.y, pulse, 0, 6.2832); ctx.stroke(); }
+    sphere(I.x, I.y, ri, [255, 210, 26], 1);
+    ctx.strokeStyle = '#141b2b'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(I.x, I.y, ri + 2, 0, 6.2832); ctx.stroke();
+    ctx.font = `800 ${Math.max(11, Math.min(15, ri * 0.85))}px "Segoe UI",sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#3a2a00'; ctx.fillText('Li⁺', I.x, I.y + 1);
+    label(I.x, I.y - ri - 20, 'Li⁺ ion', '#8a5a00', 13.5, 'center');
+  }
+  if (S.mode === 'multi') drawMulti3D(now);
+  drawTriad();
+}
+function drawTriad() {
+  const ox = 46, oy = H - 190, Lr = 34;
+  const axes = [['a', { X: 0, Y: 0, Z: 1 }, '#c0392b'], ['b [010]', { X: 1, Y: 0, Z: 0 }, '#0b8f50'], ['c', { X: 0, Y: 1, Z: 0 }, '#1f6fd1']];
+  const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw), cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+  axes.map(([n, v, col]) => { const x1 = v.X * cy + v.Z * sy, z1 = -v.X * sy + v.Z * cy; return [n, x1, v.Y * cp - z1 * sp, v.Y * sp + z1 * cp, col]; })
+    .sort((u, v) => u[3] - v[3]).forEach(([n, x, y, z, col]) => {
+      const ex = ox + x * Lr, ey = oy - y * Lr;
+      ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ex, ey); ctx.stroke();
+      if (Math.hypot(ex - ox, ey - oy) > 6) arrowHead(ox, oy, ex, ey, col, 8);
+      ctx.font = '600 13px "Segoe UI",sans-serif'; ctx.fillStyle = col; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(n, ox + x * (Lr + 16) + (n.length > 2 ? 22 * Math.sign(x || 1) : 0), oy - y * (Lr + 14));
+    });
+}
+// interaction
+let drag = null;
+cv.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, moved: 0 }; cv.setPointerCapture(e.pointerId); cv.classList.add('drag'); cam.anim = null; });
+cv.addEventListener('pointermove', e => {
+  if (!drag) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.moved += Math.abs(dx) + Math.abs(dy); drag.x = e.clientX; drag.y = e.clientY;
+  cam.yaw += dx * 0.008; cam.pitch = Math.max(-1.45, Math.min(1.45, cam.pitch + dy * 0.008)); dirty = true;
+});
+cv.addEventListener('pointerup', e => {
+  cv.classList.remove('drag');
+  if (drag && drag.moved < 6) {
+    const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    let hit = null;
+    // Li in the highlighted channel take priority, then the nearest one
+    const score = p => (p.t.ch === TCH ? 1e6 : 0) + p.z;
+    for (const p of proj) if (Math.hypot(p.x - x, p.y - y) <= p.r + 4 && (!hit || score(p) > score(hit))) hit = p;
+    if (hit && S.mode !== 'multi') selectLi(hit.t.ch, hit.t.k);
+  }
+  drag = null;
+});
+cv.addEventListener('wheel', e => { e.preventDefault(); cam.zoom = Math.max(0.45, Math.min(4, cam.zoom * Math.exp(-e.deltaY * 0.0012))); dirty = true; }, { passive: false });
+function animateCam(to) { cam.anim = { from: { yaw: cam.yaw, pitch: cam.pitch, zoom: cam.zoom }, to, t0: performance.now(), dur: 700 }; }
+
+/* =====================================================================
+   8. 2D CHANNEL VIEW (same state as 3D)
+   ===================================================================== */
+const X2 = { x0: 130, x1: 900 };
+const sx2 = k => X2.x0 + 30 + k * ((X2.x1 - X2.x0 - 60) / (NSITE - 1));
+function layout2D() {
+  if (S.mode === 'multi') {
+    const rows = [{ ch: NCH_, name: 'neighboring channel · clear route' }, { ch: TCH, name: 'channel with two Fe · ions 1–3' },
+                  { ch: CHB2, name: 'neighboring channel · clear route' }, { ch: CHB, name: 'channel with two Fe · ions 4–5' }];
+    const ys = [100, 196, 316, 412], yOf = ch => ys[rows.findIndex(r => r.ch === ch)];
+    return { rows, ys, yOf, map: (ch, s) => ({ x: sx2(s), y: yOf(ch) }) };
+  }
+  const rows = [{ ch: NCH_, name: 'neighboring channel' }, { ch: TCH, name: 'highlighted channel · teaching example' }];
+  if (S.sel && S.sel.ch !== TCH && S.sel.ch !== NCH_) rows.push({ ch: S.sel.ch, name: 'selected channel' });
+  const ys = rows.length === 2 ? [190, 350] : [150, 290, 430];
+  const yOf = ch => ys[rows.findIndex(r => r.ch === ch)];
+  return { rows, ys, yOf, map: (ch, s) => ({ x: sx2(s), y: yOf(ch) }) };
+}
+const ctrl2 = (A, B) => ({ x: (A.x + B.x) / 2 + 46, y: (A.y + B.y) / 2 });
+const ptsAttr = pts => pts.map(q => `${q.x.toFixed(1)},${q.y.toFixed(1)}`).join(' ');
+function render2D() {
+  if (S.view !== '2d') return;
+  const { rows, ys, yOf, map } = layout2D(), { x0, x1 } = X2, sx = sx2;
+  let h = '';
+  h += `<defs><marker id="aP" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#0b8f50"/></marker>` +
+       `<radialGradient id="ionGlow"><stop offset="0" stop-color="#ffd21a" stop-opacity="0.8"/><stop offset="1" stop-color="#ffd21a" stop-opacity="0"/></radialGradient></defs>`;
+  const fTop = ys[0] - 50, fBot = ys[ys.length - 1] + 50;
+  const sideSel = ION.route ? ION.route.side : null;
+  h += `<rect x="${x0 - 10}" y="${fTop}" width="10" height="${fBot - fTop}" fill="#0f9690" ${sideSel === 'left' ? 'stroke="#0b8f50" stroke-width="4"' : ''}/>`;
+  h += `<rect x="${x1}" y="${fTop}" width="10" height="${fBot - fTop}" fill="#0f9690" ${sideSel === 'right' ? 'stroke="#0b8f50" stroke-width="4"' : ''}/>`;
+  h += `<text x="${x0 - 5}" y="${fTop - 12}" fill="#0f9690" font-size="15" text-anchor="middle">exposed (010) face</text>`;
+  h += `<text x="${x1 + 5}" y="${fTop - 12}" fill="#0f9690" font-size="15" text-anchor="middle">exposed (010) face</text>`;
+  if (S.mode !== 'multi') h += `<text x="${(x0 + x1) / 2}" y="${fBot + 40}" fill="#56617a" font-size="14" text-anchor="middle">b [010] →   ·   14 Li sites drawn (4.2 nm). The real channel is much longer: see the platelet.</text>`;
+  rows.forEach((row, i) => {
+    const y = ys[i], isT = row.ch === TCH || (S.mode === 'multi' && row.ch === CHB), fe = blockersOf(row.ch);
+    h += `<text x="${x0 + 8}" y="${y - 32}" fill="${isT ? '#1f6fd1' : '#56617a'}" font-size="15" font-weight="${isT ? 700 : 400}">${row.name}</text>`;
+    if (isT) h += `<rect x="${x0}" y="${y - 22}" width="${x1 - x0}" height="44" rx="10" fill="rgba(31,111,209,0.10)" stroke="rgba(31,111,209,0.35)"/>`;
+    h += `<line x1="${x0}" y1="${y}" x2="${x1}" y2="${y}" stroke="${isT ? '#6c7a96' : '#9aa6bb'}" stroke-width="3" ${isT ? '' : 'stroke-dasharray="7 5"'}/>`;
+    for (let k = 0; k < NSITE; k++) {
+      const x = sx(k);
+      if (fe.includes(k)) {
+        h += `<polygon points="${x},${y - 21} ${x + 21},${y} ${x},${y + 21} ${x - 21},${y}" fill="#e8711a" stroke="#7a3500" stroke-width="2"/><text x="${x}" y="${y + 5}" fill="#2a1200" font-size="14" font-weight="700" text-anchor="middle">Fe</text>`;
+      } else {
+        const sel = S.sel && S.sel.ch === row.ch && S.sel.k === k;
+        h += `<g class="lic" data-ch="${row.ch}" data-k="${k}"><circle cx="${x}" cy="${y}" r="${isT ? 17 : 14}" fill="#1f6fd1" fill-opacity="${isT ? 1 : 0.65}" stroke="${sel ? '#141b2b' : '#fefefe'}" stroke-width="${sel ? 4 : 2}"/>` +
+             `<text x="${x}" y="${y + 5}" fill="#fefefe" font-size="13" font-weight="700" text-anchor="middle" pointer-events="none">Li</text></g>`;
+      }
+    }
+  });
+  if (S.sel && ION.route) {
+    const Rt = ION.route, full = sampleRoute(Rt, routeTotal(Rt), map, ctrl2);
+    full.forEach((r, i) => { h += `<polyline points="${ptsAttr(r.pts)}" fill="none" stroke="${r.cross ? '#7b3fe4' : 'rgba(11,143,80,0.55)'}" stroke-width="${r.cross ? 4 : 3.5}" stroke-dasharray="${r.cross ? '9 6' : '7 6'}" ${i === full.length - 1 ? 'marker-end="url(#aP)"' : ''}/>`; });
+    if (Rt.bypass) {
+      const y = yOf(Rt.ch);
+      for (const bk of [Rt.lb, Rt.rb]) h += `<circle class="trapring" cx="${sx(bk)}" cy="${y}" r="30" fill="none" stroke="#b97f00" stroke-width="3.5" stroke-dasharray="6 4"/>`;
+      const A = map(Rt.ch, Rt.k), B = map(NCH_, Rt.k), M = bez(A, ctrl2(A, B), B, 0.5);
+      h += `<rect x="${M.x + 18}" y="${M.y - 15}" width="282" height="26" rx="5" fill="#fefefe"/><text id="byLab" x="${M.x + 26}" y="${M.y + 4}" fill="#5b25c0" font-size="16" font-weight="700">Illustrative cross-channel bypass</text>`;
+    }
+  }
+  if (S.mode === 'multi') h += multi2DStatic(map);
+  h += `<g id="d2"></g>`;
+  $('c2d').innerHTML = h;
+  render2Ddyn();
+}
+function render2Ddyn() {
+  if (S.view !== '2d') return;
+  const g = document.getElementById('d2'); if (!g) return;
+  if (S.mode === 'multi') { g.innerHTML = multi2DDyn(); return; }
+  if (!S.sel || !ION.route) { g.innerHTML = ''; return; }
+  const { map } = layout2D(), Rt = ION.route, stage = ionActive() && !ionDone() ? segAt(Rt, ION.tau).g.kind : '';
+  let h = '';
+  if (ionVacated()) { const o = map(Rt.ch, Rt.k); h += `<circle cx="${o.x}" cy="${o.y}" r="17" fill="#fefefe" stroke="#1f6fd1" stroke-width="2" stroke-dasharray="4 3"/>`; }
+  const stg = ionStage();
+  if (stg === 'exit' || stg === 'done') { const fx = Rt.side === 'left' ? X2.x0 - 10 : X2.x1, ys = layout2D().ys; h += `<rect x="${fx - 6}" y="${ys[0] - 56}" width="22" height="${ys[ys.length - 1] - ys[0] + 112}" fill="rgba(11,143,80,${stg === 'exit' ? 0.35 + 0.2 * Math.sin(performance.now() / 90) : 0.3})" stroke="#0b8f50" stroke-width="3"/>`; }
+  if (ION.tau > 0) for (const sg of trailSegs(Rt, map, ctrl2)) h += `<line x1="${sg.a.x.toFixed(1)}" y1="${sg.a.y.toFixed(1)}" x2="${sg.b.x.toFixed(1)}" y2="${sg.b.y.toFixed(1)}" stroke="${sg.cross ? '#7b3fe4' : '#c98a00'}" stroke-opacity="${(0.9 * sg.w).toFixed(2)}" stroke-width="${(4 + 6 * sg.w).toFixed(1)}" stroke-linecap="round"/>`;
+  if (stg === 'start' || stg === 'trap' || (!ionActive() && !ION.playing)) { const I0 = pointAt(Rt, ION.tau, map, ctrl2).p; h += `<circle cx="${I0.x}" cy="${I0.y}" r="${25 + 4 * Math.sin(performance.now() / 140)}" fill="none" stroke="#8a5a00" stroke-width="3"/>`; }
+  if (stage === 'trap') for (const bk of [Rt.lb, Rt.rb]) { const B = map(Rt.ch, bk); h += `<circle cx="${B.x}" cy="${B.y}" r="${36 + 3 * Math.sin(performance.now() / 120)}" fill="none" stroke="#b97f00" stroke-width="4.5"/>`; }
+  const I = pointAt(Rt, ION.tau, map, ctrl2).p;
+  h += `<circle cx="${I.x}" cy="${I.y}" r="34" fill="url(#ionGlow)"/><circle cx="${I.x}" cy="${I.y}" r="15" fill="#ffd21a" stroke="#141b2b" stroke-width="3"/>` +
+       `<text x="${I.x}" y="${I.y + 5}" fill="#3a2a00" font-size="13" font-weight="800" text-anchor="middle">Li⁺</text>` +
+       `<rect x="${I.x - 33}" y="${I.y - 49}" width="66" height="21" rx="4" fill="#fefefe"/><text x="${I.x}" y="${I.y - 34}" fill="#8a5a00" font-size="14" font-weight="700" text-anchor="middle">Li⁺ ion</text>`;
+  const lab = document.getElementById('byLab'); if (lab) lab.setAttribute('fill', stage === 'cross' ? '#141b2b' : '#5b25c0');
+  g.innerHTML = h;
+}
+$('c2d').addEventListener('click', e => { const g = e.target.closest('.lic'); if (g) selectLi(+g.dataset.ch, +g.dataset.k); });
+
+/* =====================================================================
+   9. PLATELET INDICATOR + LEGEND (Explore)
+   ===================================================================== */
+function renderPlatelet() {
+  const L = S.L, N = L / C.l_nm, w = 60 + L / 250 * 170, x0 = 14, x1 = x0 + w;
+  let h = `<svg width="300" height="112" viewBox="0 0 300 112" xmlns="http://www.w3.org/2000/svg">`;
+  h += `<text x="4" y="13" fill="#3b4660" font-size="12.5" font-weight="600">Real platelet (thickness to scale between cases)</text>`;
+  h += `<line x1="${x0}" y1="36" x2="${x1}" y2="36" stroke="#3b4660" stroke-width="1.4"/><path d="M${x0},36 l7,-4 v8z M${x1},36 l-7,-4 v8z" fill="#3b4660"/>`;
+  h += `<text x="${(x0 + x1) / 2}" y="31" fill="#141b2b" font-size="12.5" font-weight="700" text-anchor="middle">L = ${trim(L, 1)} nm</text>`;
+  h += `<rect x="${x0}" y="44" width="${w}" height="40" fill="#e9eef5" stroke="#9aa8c0"/>`;
+  for (let i = 0; i < 4; i++) h += `<line x1="${x0}" y1="${50 + i * 9.5}" x2="${x1}" y2="${50 + i * 9.5}" stroke="#c5d0e0" stroke-width="2"/>`;
+  h += `<line x1="${x0}" y1="64" x2="${x1}" y2="64" stroke="#1c6fd6" stroke-width="4"/>`;
+  h += `<rect x="${x0 - 5}" y="42" width="5" height="44" fill="#0f9690"/><rect x="${x1}" y="42" width="5" height="44" fill="#0f9690"/>`;
+  h += `<text x="${x1 + 10}" y="60" fill="#0f9690" font-size="11.5">(010) faces</text>`;
+  h += `<text x="${x1 + 10}" y="74" fill="#1c6fd6" font-size="11.5">one channel</text>`;
+  h += `<text x="4" y="104" fill="#56617a" font-size="12">${nStr(N)} Li sites per channel · 3D example: 14 sites</text></svg>`;
+  $('platelet').innerHTML = h;
+}
+function renderLegend() {
+  const items = [['<span class="k" style="color:#ffd21a">●</span>', 'Li⁺ ion (moving)'], ['<span class="k" style="color:#1f6fd1">●</span>', 'Li site'], ['<span class="k" style="color:#e8711a">◆</span>', 'Fe on a Li site (blocker)']];
+  if (S.view === '3d' && S.framework) items.push(['<span class="k" style="color:#8c6a4f">●</span>', 'Fe (framework)'], ['<span class="k" style="color:#c48a10">●</span>', 'P'], ['<span class="k" style="color:#d03b3b;opacity:.7">●</span>', 'O']);
+  if (S.mode === 'multi') items.push(['<span class="k" style="color:#b97f00">◌</span>', 'waiting for a crossover']);
+  items.push(['<span class="k" style="color:#1c6fd6">▬</span>', 'highlighted [010] channel'], ['<span class="k" style="color:#0f9690">▮</span>', 'exposed (010) face']);
+  $('legend').innerHTML = items.map(([k, t]) => `<div>${k}${t}</div>`).join('');
+}
+function updateExplore() {
+  const r = model(S.f, S.L, 25, 0);
+  $('exPhi').textContent = pct(r.phi);
+  $('exPhiT').innerHTML = `Predicted after 720 s at ${S.Texp} °C, φ<sub>t</sub>: <b>${pct(model(S.f, S.L, S.Texp, 720).phiT)}</b>`;
+  $('exCase').textContent = caseText();
+  $('vlabel').innerHTML = S.view === '3d'
+    ? `<b>3D CRYSTAL</b><br>Olivine LiFePO₄ (Pnma) · 1 × 7 × 2 unit cells<br>${S.mode === 'multi' ? 'Multiple ions: 2 channels with two Fe, 2 clear neighbors' : 'Teaching channel: 14 Li sites between two faces'}`
+    : `<b>2D CHANNEL</b><br>Same channels, blockers and selection as the 3D view`;
+  $('chip').textContent = S.mode === 'multi' ? (S.view === '3d' ? 'Drag to rotate. Follow the numbered Li⁺ ions.' : 'Follow the numbered Li⁺ ions.') : (S.view === '3d' ? 'Drag to rotate. Click Li to trace its path.' : 'Click Li to trace its path.');
+  renderPlatelet(); renderLegend();
+  const m2 = S.mode === 'multi' && S.view === '2d';
+  $('mtable').classList.toggle('b2d', m2); $('platelet').hidden = m2;
+}
+
+/* =====================================================================
+   10. REPRESENTATIVE CHANNELS (Test the model; seed 2026, depend only on f, L)
+   ===================================================================== */
+function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const SEED = 2026, NREP = 8, MAXS = Math.ceil(250 / C.l_nm) + 2;
+const U = (() => { const r = mulberry32(SEED), a = []; for (let i = 0; i < NREP; i++) { const row = new Float64Array(MAXS); for (let j = 0; j < MAXS; j++) row[j] = r(); a.push(row); } return a; })();
+function repSVG() {
+  const X0 = 90, WMAX = 760, Lpx = S.L / 250 * WMAX, x1 = X0 + Lpx, Nr = Math.max(1, Math.round(S.L / C.l_nm)), f = S.f / 100;
+  const rowY = i => 110 + i * 40, top = 82, bot = 410;
+  let h = '';
+  h += `<line x1="${X0}" y1="52" x2="${x1}" y2="52" stroke="#3b4660" stroke-width="2"/><path d="M${X0},52 l12,-6 v12z M${x1},52 l-12,-6 v12z" fill="#3b4660"/>`;
+  h += `<rect x="${(X0 + x1) / 2 - 130}" y="26" width="260" height="22" fill="#fefefe"/><text x="${(X0 + x1) / 2}" y="44" fill="#141b2b" font-size="21" font-weight="700" text-anchor="middle">L = ${trim(S.L, 1)} nm along [010]</text>`;
+  h += `<rect x="${X0 - 10}" y="${top}" width="${Lpx + 20}" height="${bot - top}" rx="8" fill="#f4f7fb" stroke="#b6c1d3"/>`;
+  const xs = j => X0 + (j + 0.5) / Nr * Lpx;
+  for (let i = 0; i < NREP; i++) {
+    const y = rowY(i), fe = [];
+    for (let j = 0; j < Nr; j++) if (U[i][j] < f) fe.push(j);
+    h += `<rect x="${X0}" y="${y - 9}" width="${Lpx}" height="18" fill="#b3bdcc"/>`;
+    const bar = (a, b, col) => b > a ? `<rect x="${a}" y="${y - 9}" width="${b - a}" height="18" fill="${col}"/>` : '';
+    if (!fe.length) h += bar(X0, x1, '#1f6fd1');
+    else { h += bar(X0, xs(fe[0]), '#1f6fd1') + bar(xs(fe[fe.length - 1]), x1, '#1f6fd1'); fe.forEach(j => { const x = xs(j); h += `<polygon points="${x},${y - 13} ${x + 6},${y} ${x},${y + 13} ${x - 6},${y}" fill="#e8711a" stroke="#2a1200" stroke-width="1"/>`; }); }
+    h += `<text x="${x1 + 26}" y="${y + 6}" fill="#3b4660" font-size="17">${fe.length} Fe</text>`;
+  }
+  h += `<rect x="${X0 - 10}" y="${top + 8}" width="10" height="${bot - top - 16}" fill="#0f9690"/><rect x="${x1}" y="${top + 8}" width="10" height="${bot - top - 16}" fill="#0f9690"/>`;
+  h += `<text x="${X0 - 24}" y="${(top + bot) / 2}" fill="#0f9690" font-size="15" text-anchor="middle" transform="rotate(-90 ${X0 - 24} ${(top + bot) / 2})">exposed (010) face</text>`;
+  h += `<text x="${X0}" y="${bot + 34}" fill="#56617a" font-size="16">${Math.round(S.L / C.l_nm)} Li sites per channel drawn · <tspan fill="#1f6fd1">■</tspan> reaches a face  <tspan fill="#56617a">■</tspan> between two Fe  <tspan fill="#e8711a">◆</tspan> Fe on Li site</text>`;
+  return h;
+}
+
+/* =====================================================================
+   11. TEST THE MODEL — panels
+   ===================================================================== */
+function buildCases() {
+  $('cases').innerHTML = PRESETS.map(p => `<button data-p="${p.id}" class="${p.target ? 'tgt' : ''}" title="${p.name}">${p.id}${p.target ? '<small>★ target</small>' : '<small>&nbsp;</small>'}</button>`).join('');
+}
+function updateMaterial() {
+  const r = model(S.f, S.L, 25, 0), p = matchPreset(), g = 100 * (r.phi - phiA());
+  document.querySelectorAll('#cases button').forEach(b => b.classList.toggle('on', !!p && b.dataset.p === p.id));
+  $('caseName').textContent = p ? `Case ${p.id} · ${p.name}${p.target ? ' (proposed design target)' : ''}` : 'Custom inputs';
+  $('kvF').textContent = trim(S.f, 2) + ' %'; $('kvL').textContent = trim(S.L, 1) + ' nm';
+  $('matPhi').textContent = pct(r.phi);
+  $('matGain').textContent = p && p.id === 'A' ? 'Reference case' : `${g >= 0 ? '+' : '−'}${Math.abs(g).toFixed(1)} percentage points vs case A`;
+  $('matStats').innerHTML = `<b>${nStr(r.N)}</b> Li sites per channel · <b>${trim(r.Nf, 2)}</b> Fe per channel on average · <b>${pctSmall(r.Popen)}</b> of channels completely open`;
+  if (document.activeElement !== $('fNum')) $('fNum').value = trim(S.f, 2);
+  if (document.activeElement !== $('LNum')) $('LNum').value = trim(S.L, 1);
+  $('fRange').value = S.f; $('LRange').value = S.L;
+  const rs = repSVG(); $('repBig').innerHTML = rs; $('repSmall').innerHTML = rs;
+}
+function updateCool() {
+  const a = model(S.f, S.L, 25, S.t), b = model(S.f, S.L, S.Tcool, S.t);
+  $('coolCase').textContent = caseText();
+  $('TcVal').textContent = S.Tcool + ' °C'; $('TcRange').value = S.Tcool;
+  $('tRange').value = Math.round(S.t); $('tVal').textContent = `t = ${Math.round(S.t)} s`;
+  $('playBtn').textContent = S.playing ? '❚❚ Pause' : '▶ Play';
+  $('coolRO').innerHTML =
+    `<div class="h">Directly accessible lithium, φ (blockers only)</div>` +
+    `<div class="v"><span class="phi-tag">both temperatures</span><b class="phi-tag">${pct(a.phi)}</b></div>` +
+    `<div class="h" style="margin-top:8px">Predicted accessible lithium after <b style="color:#b97f00">t = ${Math.round(S.t)} s</b>, φₜ</div>` +
+    `<div class="v"><span style="color:#c2255c">25 °C</span><b style="color:#c2255c">${pct(a.phiT)}</b></div>` +
+    `<div class="v"><span style="color:#1c6fd6">${S.Tcool} °C</span><b style="color:#1c6fd6">${pct(b.phiT)}</b></div>` +
+    `<div class="v" style="border-top:1px solid #33334a;padding-top:4px"><span>Difference</span><b style="color:#b97f00">${(100 * (a.phiT - b.phiT)).toFixed(2)} pp</b></div>` +
+    `<div class="note">Γ = ${num(a.Gamma, 4)} s⁻¹ at 25 °C and ${num(b.Gamma, 4)} s⁻¹ at ${S.Tcool} °C.</div>`;
+  drawCool();
+}
+function drawCool() {
+  const svg = $('coolPlot'); const Wp = Math.max(300, svg.clientWidth), Hp = Math.max(200, svg.clientHeight);
+  svg.setAttribute('viewBox', `0 0 ${Wp} ${Hp}`);
+  const m = { l: 66, r: 190, t: 22, b: 52 }, pw = Wp - m.l - m.r, ph = Hp - m.t - m.b;
+  const X = t => m.l + t / 720 * pw, Y = p => m.t + (1 - p) * ph;
+  const T = s => `<text ${s}`;
+  let h = `<defs><marker id="dm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b97f00"/></marker></defs>`;
+  for (let p = 0; p <= 100; p += 20) h += `<line x1="${m.l}" y1="${Y(p / 100)}" x2="${m.l + pw}" y2="${Y(p / 100)}" stroke="${p ? '#dde3ec' : '#8a94a8'}"/>${T(`x="${m.l - 9}" y="${Y(p / 100) + 5}" fill="#56617a" font-size="14" text-anchor="end">${p}</text>`)}`;
+  for (let t = 0; t <= 720; t += 120) h += `${T(`x="${X(t)}" y="${m.t + ph + 20}" fill="#56617a" font-size="14" text-anchor="middle">${t}</text>`)}`;
+  h += `<line x1="${m.l}" y1="${m.t}" x2="${m.l}" y2="${m.t + ph}" stroke="#8a94a8"/>`;
+  h += T(`x="${m.l + pw / 2}" y="${Hp - 10}" fill="#3b4660" font-size="14.5" text-anchor="middle">Time t (s) · 720 s = one 5 C reference window</text>`);
+  h += T(`x="18" y="${m.t + ph / 2}" fill="#3b4660" font-size="14.5" text-anchor="middle" transform="rotate(-90 18 ${m.t + ph / 2})">Accessible lithium (%)</text>`);
+  const pts = TC => { const r0 = model(S.f, S.L, TC, 0), pts = [[0, r0.phiT]]; if (r0.tSat > 0 && r0.tSat < 720) pts.push([r0.tSat, 1]); pts.push([720, model(S.f, S.L, TC, 720).phiT]); return pts.map(([t, p]) => `${X(t).toFixed(1)},${Y(p).toFixed(1)}`).join(' '); };
+  const a0 = model(S.f, S.L, 25, 0), e25 = model(S.f, S.L, 25, 720).phiT, e15 = model(S.f, S.L, S.Tcool, 720).phiT;
+  h += `<line x1="${X(0)}" y1="${Y(a0.phi)}" x2="${X(720)}" y2="${Y(a0.phi)}" stroke="#1f6fd1" stroke-width="2" stroke-dasharray="7 5"/>`;
+  const ly = Y(a0.phi) + 24 > m.t + ph - 4 ? Y(a0.phi) - 12 : Y(a0.phi) + 24;
+  h += T(`x="${X(0) + 14}" y="${ly}" fill="#1f6fd1" font-size="15.5" font-weight="700">Directly accessible lithium φ = ${pct(a0.phi)} · same start at both temperatures</text>`);
+  h += `<polyline points="${pts(25)}" fill="none" stroke="#c2255c" stroke-width="3.5"/><polyline points="${pts(S.Tcool)}" fill="none" stroke="#1c6fd6" stroke-width="3.5"/>`;
+  h += `<circle cx="${X(0)}" cy="${Y(a0.phi)}" r="7" fill="#1f6fd1" stroke="#141b2b" stroke-width="2"/>`;
+  let y25 = Y(e25), y15 = Y(e15), l25 = y25, l15 = y15;
+  if (l15 - l25 < 40) { const mid = (l15 + l25) / 2; l25 = mid - 20; l15 = mid + 20; }
+  h += `<circle cx="${X(720)}" cy="${y25}" r="6" fill="#c2255c"/><circle cx="${X(720)}" cy="${y15}" r="6" fill="#1c6fd6"/>`;
+  h += T(`x="${X(720) + 14}" y="${l25 - 2}" fill="#c2255c" font-size="16" font-weight="700">φₜ at 25 °C</text>`) + T(`x="${X(720) + 14}" y="${l25 + 17}" fill="#c2255c" font-size="19" font-weight="800">${pct(e25)}</text>`);
+  h += T(`x="${X(720) + 14}" y="${l15 + 6}" fill="#1c6fd6" font-size="16" font-weight="700">φₜ at ${S.Tcool} °C</text>`) + T(`x="${X(720) + 14}" y="${l15 + 25}" fill="#1c6fd6" font-size="19" font-weight="800">${pct(e15)}</text>`);
+  // cursor
+  const x = X(S.t), c25 = model(S.f, S.L, 25, S.t).phiT, c15 = model(S.f, S.L, S.Tcool, S.t).phiT;
+  h += `<line x1="${x}" y1="${m.t}" x2="${x}" y2="${m.t + ph}" stroke="#b97f00" stroke-width="1.8" stroke-dasharray="5 4"/>`;
+  h += `<circle cx="${x}" cy="${Y(c25)}" r="7" fill="#c2255c" stroke="#fefefe" stroke-width="2"/><circle cx="${x}" cy="${Y(c15)}" r="7" fill="#1c6fd6" stroke="#fefefe" stroke-width="2"/>`;
+  svg.innerHTML = h;
+}
+
+/* =====================================================================
+   12. MODEL DETAILS
+   ===================================================================== */
+const fr = (a, b) => `<span class="frac"><span>${a}</span><span>${b}</span></span>`;
+function renderDetails() {
+  const r = model(S.f, S.L, 25, S.t), p = matchPreset(), A = phiA(), bc = bondCheck();
+  let h = `<div class="state">${caseText()} · warmer 25 °C, cooler ${S.Tcool} °C · t = ${Math.round(S.t)} s</div>`;
+  // structure
+  const cnt = UNIT.reduce((m, u) => (m[u.el] = (m[u.el] || 0) + 1, m), {});
+  h += `<details open><summary>Crystal structure used in the 3D view</summary>
+    <div class="dn">${STRUCT.label}. Source: ${STRUCT.source}. ${STRUCT.method}.</div>
+    <div class="dn">${STRUCT.ref}</div>
+    <div class="dn">Cell: a = ${STRUCT.a} Å, b = ${STRUCT.b} Å, c = ${STRUCT.c} Å. The asymmetric unit below is expanded in this file with the eight Pnma symmetry operations, giving Li${cnt.Li}Fe${cnt.Fe}P${cnt.P}O${cnt.O} per cell (Z = 4).</div>
+    <table class="t"><tr><th>Atom</th><th>Site</th><th>x</th><th>y</th><th>z</th></tr>${STRUCT.asym.map(([el, lab, site, x, y, z]) => `<tr><td>${lab}</td><td>${site}</td><td class="n">${x}</td><td class="n">${y}</td><td class="n">${z}</td></tr>`).join('')}</table>
+    <div class="dn" style="margin-top:8px">Lithium sites: Li occupies M1 (4a) at (0, 0, 0), (½, 0, ½), (0, ½, 0), (½, ½, ½). These form chains along b = [010] with spacing b/2, the channels of the model. Fe occupies M2 (4c). Check computed here from the embedded coordinates: Li–O ${bc.Li[0].toFixed(2)}–${bc.Li[5].toFixed(2)} Å, Fe–O ${bc.Fe[0].toFixed(2)}–${bc.Fe[5].toFixed(2)} Å, P–O ${bc.P[0].toFixed(2)}–${bc.P[3].toFixed(2)} Å.</div>
+    <div class="dn">Displayed region: 1 × 7 × 2 unit cells, i.e. 14 Li sites (4.2 nm) per channel and 8 channels. The two (010) faces at the ends and the Fe on Li sites are a teaching example placed by hand. The report cites Materials Project mp-19017 for the same Pnma structure; the coordinates here were taken from the MAGNDATA record above. The model itself uses l = b/2 = 0.300 nm from b = 5.9959 Å of LAFP01 (Xiao et al.); the 3D cell is for illustration only.</div></details>`;
+  h += `<details><summary>Multiple-ion animation and temperature</summary>
+    <div class="dn">An illustration only; it never changes the calculated percentages. Five Li⁺ ions in four neighboring [010] channels. Two channels carry two Fe on Li sites (sites 5 and 10, and 4 and 10 of 14). Ions 1 and 4 have an open path to a face; ions 2, 3 and 5 sit between two Fe.</div>
+    <div class="eq">Γ(T) = Γ<sub>ref</sub> exp[−(E<sub>A</sub>/k<sub>B</sub>)(1/T − 1/T<sub>ref</sub>)] with T in kelvin; at ${S.Texp} °C = ${(S.Texp + 273.15).toFixed(2)} K, Γ = <span class="r">${num(gammaAt(S.Texp), 6)} s⁻¹</span></div>
+    <div class="dn">Each trapped ion i has a fixed random draw E<sub>i</sub> = −ln u<sub>i</sub> (seed ${WAIT_SEED}: ${MULTI.ions.filter(i => i.bypass).map(i => 'ion ' + i.id + ' ' + i.E.toFixed(3)).join(', ')}). It crosses when ∫Γ(T) dt reaches E<sub>i</sub>, so at constant temperature it waits E<sub>i</sub>/Γ(T), on average 1/Γ. Replays reuse the same draws. Changing T during a run changes the rate from that moment on. Hops (${HOPM} s per site) and the crossover (${CROSSM} s) use fixed schematic durations; real hops are far faster. Model time is in seconds; playback shows ${KMODEL} model seconds per screen second.</div></details>`;
+  // calculation
+  let s = `<details open><summary>Equations and current substitution</summary>`;
+  s += `<h3>Inputs and geometry</h3>
+    <div class="eq">f = ${trim(S.f, 2)} % ÷ 100 = <span class="r">${trim(r.f, 8)}</span>, &nbsp; l = b/2 = 0.59959 nm / 2 → <span class="r">0.300 nm</span> (rounded as in workbook LFP!B19)</div>
+    <div class="eq">N = ${fr('L', 'l')} = ${fr(trim(S.L, 1) + ' nm', '0.300 nm')} = <span class="r">${num(r.N, 9)}</span> (unrounded) &nbsp; · &nbsp; N f = <span class="r">${trim(r.Nf, 6)}</span> Fe per channel</div>`;
+  if (r.f > 0) {
+    const em = Math.exp(-r.lam);
+    s += `<h3>Eq. 4.1 · blocked channels and directly accessible lithium</h3>
+      <div class="eq">λ = −N ln(1 − f) = −${num(r.N, 9)} × ln(${num(1 - r.f, 6)}) = <span class="r">${num(r.lam, 6)}</span></div>
+      <div class="eq">P<sub>open</sub> = (1 − f)<sup>N</sup> = e<sup>−λ</sup> = <span class="r">${pctSmall(r.Popen)}</span> of channels have no Fe</div>
+      <div class="eq">φ = ${fr('2 − (2 + λ) e<sup>−λ</sup>', 'λ')} = ${fr('2 − (' + num(2 + r.lam, 6) + ')(' + num(em, 6) + ')', num(r.lam, 6))} = <span class="r">${pct(r.phi)}</span> of Li sites</div>
+      <div class="dn">P<sub>open</sub> counts whole channels; φ counts Li sites and includes the end segments of blocked channels, so φ &gt; P<sub>open</sub>.</div>`;
+  } else s += `<h3>Eq. 4.1</h3><div class="eq">f = 0 ⇒ P<sub>open</sub> = φ = <span class="r">100 %</span></div>`;
+  s += `<h3>Eq. 4.4 · bypass rate (workbook reference-rate form)</h3><div class="eq">Γ(T) = Γ<sub>ref</sub> exp[−${fr('E<sub>A</sub>', 'k<sub>B</sub>')}(${fr('1', 'T')} − ${fr('1', 'T<sub>ref</sub>')})], Γ<sub>ref</sub> = 0.10 s⁻¹, T<sub>ref</sub> = 298.15 K, E<sub>A</sub> = 0.71 eV, k<sub>B</sub> = 8.617333262 × 10<sup>−5</sup> eV K⁻¹</div>`;
+  for (const TC of [25, S.Tcool]) { const ex = -(C.EA / C.kB) * (1 / (TC + 273.15) - 1 / C.Tref); s += `<div class="eq">${TC} °C = ${(TC + 273.15).toFixed(2)} K: Γ = 0.10 × exp(${num(ex, 6)}) = <span class="r">${num(gammaAt(TC), 6)} s⁻¹</span></div>`; }
+  s += `<h3>Eq. 4.2 · predicted accessible lithium after time t (fixed exposure)</h3><div class="eq">φ<sub>t</sub> = min(1, φ + ${fr('2Γt', 'N')})</div>`;
+  for (const TC of [25, S.Tcool]) { const m = model(S.f, S.L, TC, S.t); s += `<div class="eq">${TC} °C, t = ${Math.round(S.t)} s: φ<sub>t</sub> = min(1, ${num(m.phi, 6)} + ${num(m.byp, 6)}) = <span class="r">${pct(m.phiT)}</span></div>`; }
+  s += `<div class="dn">φ depends only on L and f (the blockers). φ<sub>t</sub> adds the fraction φ<sub>t</sub> − φ made accessible by the bypass.</div>`;
+  s += `<h3>Gain over case A</h3><div class="eq">100 × (φ − φ<sub>A</sub>) = 100 × (${num(r.phi, 6)} − ${num(A, 6)}) = <span class="r">${minus((100 * (r.phi - A)).toFixed(2))} pp</span> (from unrounded φ)</div></details>`;
+  h += s;
+  // alternative charging-time model
+  let q = `<details><summary>Alternative 5 C charging-time model (Eq. 4.3)</summary><div class="dn">At 5 C, t<sub>ref</sub> = 3600/5 = 720 s. If charging stops once the accessible lithium is used up, it lasts only q·t<sub>ref</sub>, so trapped Li has less time to cross to a neighboring channel.</div>`;
+  for (const TC of [25, S.Tcool]) { const m = model(S.f, S.L, TC, 0); q += `<div class="eq">${TC} °C: a = ${fr('2Γt<sub>ref</sub>', 'N')} = ${num(m.a, 6)}; q = ${m.a >= 1 - m.phi ? '1 (a ≥ 1 − φ)' : fr(num(m.phi, 6), '1 − ' + num(m.a, 6))} = <span class="r">${pct(m.q)}</span>; q·t<sub>ref</sub> = ${m.qTime.toFixed(1)} s; full window: ${pct(m.phiFull)}</div>`; }
+  if (p && p.id === 'A') q += `<div class="dn">Case A only: measured discharge capacity after a 5 C charge, 86/170 = ${pct(C.Qexp / C.Qth)} (Xiao et al.). The charging time was not reported, so this value cannot decide between the two time assumptions.</div>`;
+  h += q + `</details>`;
+  h += `<details><summary>Assumptions</summary><ul>
+    <li>Fe occupies Li sites at random with probability f; both (010) ends of every [010] channel are exposed (Eq. 4.1).</li>
+    <li>Γ<sub>ref</sub> = 0.10 s⁻¹ is a fitted upper bound on the antisite crossover rate from an isotope-exchange study of 50 nm platelets (Liu et al. 2017, p. 12034), not a value measured on these particles.</li>
+    <li>T<sub>ref</sub> = 298.15 K is assumed; the isotope-exchange study states no exchange temperature.</li>
+    <li>E<sub>A</sub> = 0.71 eV is an assumed bypass activation energy, set equal to a calculated migration barrier for a vacancy crossing between channels via the Li on an Fe site (Dathar et al. 2011, Fig. 7b). The prefactor is temperature-independent.</li>
+    <li>Each blocked channel's two end segments release one Li per crossover (2Γt/N); φ<sub>t</sub> is capped at 1.</li>
+    <li>L = 150 nm in case A is assumed; 100 nm and 0.67 % in case D are design targets.</li>
+    <li>The teaching examples, random channels (seed 2026) and bypass paths are illustrations. The equations predict a mean accessible fraction and say nothing about an individual ion's trajectory or hopping time.</li></ul></details>`;
+  h += `<details><summary>Sources</summary><ul>
+    <li>Section 4.1 (Eqs. 4.1–4.4) and Section 5 (Table 5.1) of the group report; workbook sheets “LFP” and “Section 5 - LFP design”.</li>
+    <li>Y. Xiao et al., ACS Omega 10, 1293 (2025), doi:10.1021/acsomega.4c08870 — Fe on Li (1.67 %), b = 5.9959 Å, 5 C capacity 86 mAh g⁻¹.</li>
+    <li>H. Liu et al., J. Phys. Chem. C 121, 12025 (2017), doi:10.1021/acs.jpcc.7b02819 — Γ<sub>ref</sub>.</li>
+    <li>G. K. P. Dathar et al., Chem. Mater. 23, 4032 (2011), doi:10.1021/cm201604g — E<sub>m</sub> = 0.71 eV.</li>
+    <li>J. Luo et al., Adv. Mater. 36, 2405956 (2024), doi:10.1002/adma.202405956 — 0.67 % Fe on Li.</li>
+    <li>${STRUCT.ref}; MAGNDATA entry 0.95 — atomic coordinates.</li></ul></details>`;
+  h += `<details><summary>Built-in checks</summary>${checksTable()}</details>`;
+  $('dbody').innerHTML = h;
+}
+function runChecks() {
+  const A25 = model(1.67, 150, 25, 720), A15 = model(1.67, 150, 15, 720), z = model(0, 150, 25, 0), ph = (f, L) => model(f, L, 25, 0).phi;
+  const R = (n, g, e, ok) => ({ n, g, e, ok }), bc = bondCheck();
+  return [
+    R('Cases A, B, C, D: φ', [ph(1.67, 150), ph(0.67, 150), ph(1.67, 100), ph(0.67, 100)].map(v => (100 * v).toFixed(1)).join(' / ') + ' %', '23.7 / 54.0 / 35.1 / 69.1 %', [ph(1.67, 150), ph(0.67, 150), ph(1.67, 100), ph(0.67, 100)].map(v => (100 * v).toFixed(1)).join('/') === '23.7/54.0/35.1/69.1'),
+    R('Case A: N', nStr(A25.N), '500', Math.abs(A25.N - 500) < 1e-9),
+    R('Case A: mean blockers N f', A25.Nf.toFixed(2), '8.35', A25.Nf.toFixed(2) === '8.35'),
+    R('Case A: completely open channels', (100 * A25.Popen).toFixed(3) + ' %', '0.022 %', (100 * A25.Popen).toFixed(3) === '0.022'),
+    R('Case A: φ', (100 * A25.phi).toFixed(2) + ' %', '23.72 %', (100 * A25.phi).toFixed(2) === '23.72'),
+    R('Case A, 720 s, 25 °C: φₜ', (100 * A25.phiT).toFixed(2) + ' %', '52.52 %', (100 * A25.phiT).toFixed(2) === '52.52'),
+    R('Case A, 720 s, 15 °C: φₜ', (100 * A15.phiT).toFixed(2) + ' %', '34.76 %', (100 * A15.phiT).toFixed(2) === '34.76'),
+    R('Γ at 25 °C / 15 °C', gammaAt(25).toFixed(3) + ' / ' + gammaAt(15).toFixed(4) + ' s⁻¹', '0.100 / 0.0383 s⁻¹', gammaAt(25).toFixed(3) === '0.100' && gammaAt(15).toFixed(4) === '0.0383'),
+    R('Zero Fe: φ', (100 * z.phi).toFixed(2) + ' %', '100.00 %', z.phi === 1),
+    R('Structure: atoms per cell', `Li${UNIT.filter(u => u.el === 'Li').length} Fe${UNIT.filter(u => u.el === 'Fe').length} P${UNIT.filter(u => u.el === 'P').length} O${UNIT.filter(u => u.el === 'O').length}`, 'Li4 Fe4 P4 O16', UNIT.length === 28),
+    R('Structure: P–O range', bc.P[0].toFixed(2) + '–' + bc.P[3].toFixed(2) + ' Å', '≈1.5–1.6 Å', bc.P[0] > 1.45 && bc.P[3] < 1.65),
+    R('Structure: Li–O range', bc.Li[0].toFixed(2) + '–' + bc.Li[5].toFixed(2) + ' Å', '≈2.1–2.2 Å', bc.Li[0] > 2.0 && bc.Li[5] < 2.3)
+  ];
+}
+function checksTable() { return `<table class="t"><tr><th>Check</th><th>Calculated</th><th>Expected</th><th></th></tr>` + runChecks().map(r => `<tr><td>${r.n}</td><td class="n">${r.g}</td><td class="n">${r.e}</td><td class="${r.ok ? 'ok' : 'bad'}">${r.ok ? '✓' : '✗'}</td></tr>`).join('') + `</table>`; }
+
+/* =====================================================================
+   13. EVENTS AND LOOP
+   ===================================================================== */
+function setTab(t) {
+  S.tab = t; $('explore').hidden = t !== 'explore'; $('test').hidden = t !== 'test';
+  $('tabExplore').classList.toggle('on', t === 'explore'); $('tabTest').classList.toggle('on', t === 'test');
+  if (t === 'explore') { resize3D(); updateExplore(); render2D(); } else { updateMaterial(); updateCool(); }
+}
+function setExp(e) { S.exp = e; $('expMat').hidden = e !== 'mat'; $('expCool').hidden = e !== 'cool'; $('eMat').classList.toggle('on', e === 'mat'); $('eCool').classList.toggle('on', e === 'cool'); if (e === 'cool') updateCool(); else updateMaterial(); }
+function setView(v) {
+  S.view = v; $('c3d').toggleAttribute('hidden', v !== '3d'); $('c2d').toggleAttribute('hidden', v !== '2d');
+  document.querySelectorAll('#segView button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  $('lookB').disabled = $('resetView').disabled = v !== '3d';
+  if (v === '3d') { resize3D(); dirty = true; } else render2D();
+  updateExplore();
+}
+function refreshAll() { updateExplore(); dirty = true; render2D(); if (S.tab === 'test') { updateMaterial(); updateCool(); } if (S.drawer) renderDetails(); }
+$('tabExplore').onclick = () => setTab('explore');
+$('tabTest').onclick = () => setTab('test');
+$('goTest').onclick = () => setTab('test');
+$('eMat').onclick = () => setExp('mat');
+$('eCool').onclick = () => setExp('cool');
+document.querySelectorAll('#segView button').forEach(b => b.onclick = () => setView(b.dataset.v));
+document.querySelectorAll('#segEx button').forEach(b => b.onclick = () => {
+  if (S.mode === 'multi') exitMulti();
+  S.example = +b.dataset.e; document.querySelectorAll('#segEx button').forEach(x => x.classList.toggle('on', x === b));
+  if (S.sel && blockersOf(S.sel.ch).includes(S.sel.k)) S.sel = null;
+  S.demo = null; prepareIon(); updateMsg(); dirty = true; render2D();
+});
+function setExample(e) { S.example = e; document.querySelectorAll('#segEx button').forEach(x => x.classList.toggle('on', +x.dataset.e === e)); }
+$('playIon').onclick = () => S.mode === 'multi' ? toggleMulti() : toggleIon();
+$('demoMulti').onclick = startMulti;
+document.querySelectorAll('.tp').forEach(b => b.onclick = () => setTemp(+b.dataset.t));
+$('TeRange').oninput = e => setTemp(parseInt(e.target.value, 10));
+// Two demonstrations on the same channel with two Fe blockers (sites 5 and 10 of 14); only the selected Li⁺ changes
+const DEMO = { direct: 2, bypass: 6 };   // site 3: between the left face and the outer Fe; site 7: between both Fe
+function startDemo(kind) {
+  if (S.mode === 'multi') exitMulti();
+  setExample(2); S.demo = kind; S.sel = { ch: TCH, k: DEMO[kind] };
+  prepareIon(); updateMsg(); dirty = true; render2D(); playIon();
+}
+$('demoDirect').onclick = () => startDemo('direct');
+$('demoBypass').onclick = () => startDemo('bypass');
+$('fwChk').onchange = e => { S.framework = e.target.checked; dirty = true; renderLegend(); };
+$('lookB').onclick = () => animateCam({ yaw: -Math.PI / 2 + 0.0001, pitch: 0.0001, zoom: 1.3 });
+$('resetView').onclick = () => animateCam({ ...CAM0 });
+$('cases').onclick = e => { const b = e.target.closest('button'); if (!b) return; const p = PRESETS.find(q => q.id === b.dataset.p); S.f = p.f; S.L = p.L; refreshAll(); };
+const clamp = (v, lo, hi) => { v = parseFloat(v); return isFinite(v) ? Math.min(hi, Math.max(lo, v)) : null; };
+const setF = v => { v = clamp(v, 0, 6); if (v !== null) { S.f = v; refreshAll(); } };
+const setL = v => { v = clamp(v, 40, 250); if (v !== null) { S.L = v; refreshAll(); } };
+$('fRange').oninput = e => setF(e.target.value); $('fNum').onchange = e => setF(e.target.value);
+$('LRange').oninput = e => setL(e.target.value); $('LNum').onchange = e => setL(e.target.value);
+$('TcRange').oninput = e => { S.Tcool = parseInt(e.target.value, 10); updateCool(); if (S.drawer) renderDetails(); };
+$('tRange').oninput = e => { S.t = parseFloat(e.target.value); updateCool(); };
+$('playBtn').onclick = () => { if (S.playing) S.playing = false; else { if (S.t >= 720) S.t = 0; S.playing = true; last = null; } updateCool(); };
+$('resetT').onclick = () => { S.playing = false; S.t = 0; updateCool(); };
+$('animSel').onchange = e => { S.anim = parseFloat(e.target.value); };
+$('detailsBtn').onclick = () => { S.drawer = true; renderDetails(); $('drawer').classList.add('open'); $('scrim').classList.add('open'); };
+const closeD = () => { S.drawer = false; $('drawer').classList.remove('open'); $('scrim').classList.remove('open'); };
+$('closeD').onclick = closeD; $('scrim').onclick = closeD;
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeD(); });
+window.addEventListener('resize', () => { resize3D(); if (S.tab === 'test') drawCool(); });
+if (window.ResizeObserver) { new ResizeObserver(() => { resize3D(); }).observe($('viewer')); new ResizeObserver(() => drawCool()).observe($('coolPlot')); }
+
+let last = null, lastIon = null;
+function loop(now) {
+  if (cam.anim) {
+    const a = cam.anim, u = Math.min(1, (now - a.t0) / a.dur), e = u < .5 ? 2 * u * u : 1 - (-2 * u + 2) ** 2 / 2;
+    let dy = a.to.yaw - a.from.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+    cam.yaw = a.from.yaw + dy * e; cam.pitch = a.from.pitch + (a.to.pitch - a.from.pitch) * e; cam.zoom = a.from.zoom + (a.to.zoom - a.from.zoom) * e;
+    dirty = true; if (u >= 1) cam.anim = null;
+  }
+  if (ION.playing) {
+    if (lastIon !== null) {
+      ION.tau = Math.min(routeTotal(ION.route), ION.tau + Math.min(0.1, (now - lastIon) / 1000));
+      if (ionDone()) ION.playing = false;
+      updateIonUI(); dirty = true;
+      if (S.view === '2d' && S.tab === 'explore') { if (!ION.playing) render2D(); else render2Ddyn(); }
+    }
+    lastIon = now;
+  } else lastIon = null;
+  if (MULTI.playing) {
+    if (lastMulti !== null) {
+      multiStep(Math.min(0.1, (now - lastMulti) / 1000) * KMODEL);
+      updateMultiUI(); dirty = true;
+      if (S.view === '2d' && S.tab === 'explore') render2Ddyn();
+    }
+    lastMulti = now;
+  } else lastMulti = null;
+  if (S.mode === 'multi' && !MULTI.playing && S.tab === 'explore' && S.view === '2d') render2Ddyn();
+  const trapPulse = S.mode === 'multi' || (!!ION.route && ['start', 'trap', 'exit', ''].includes(ionStage()));   // keep pulsing highlights alive
+  if (S.tab === 'explore' && S.view === '3d' && (dirty || trapPulse)) { draw3D(now); dirty = false; }
+  if (S.tab === 'explore' && S.view === '2d' && trapPulse && !ION.playing) render2Ddyn();
+  if (S.playing) {
+    if (last !== null) { S.t = Math.min(720, S.t + (now - last) / 1000 * 720 / S.anim); if (S.t >= 720) S.playing = false; updateCool(); }
+    last = now;
+  } else last = null;
+  requestAnimationFrame(loop);
+}
+S.example = 2; document.querySelectorAll('#segEx button').forEach(x => x.classList.toggle('on', x.dataset.e === '2'));
+S.sel = { ch: TCH, k: 2 }; S.demo = 'direct';   // opening: the direct-path ion is ready
+initMulti(); buildCases(); resize3D(); prepareIon(); updateExplore(); updateMsg(); updateMaterial(); updateTempUI();
+requestAnimationFrame(loop);
+window.LFP = { MULTI, startMulti, toggleMulti, multiStep, mPhase, doneAt, setTemp, gammaAt, KMODEL, CROSSM, CHB: () => CHB, CHB2: () => CHB2, startDemo, ionStage, ION, routeTotal, segAt, routePathCS, buildRoute, ionStageText, playIon, toggleIon, S, cam, model, runChecks, CHANNELS, TCH, NCH_, ATOMS, UNIT, blockersOf, reach, selectLi, setView, setTab, setExp, refreshAll, project: p => project(p) };
+</script>
+</body>
+</html>
